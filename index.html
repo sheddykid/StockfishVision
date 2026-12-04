@@ -250,7 +250,7 @@
       <section id="board-editor-panel" class="hidden w-full max-w-[640px] mt-3 bg-studio-panel border border-sky-500/40 rounded-2xl p-3 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Position Builder</h3><p class="text-[10px] text-slate-400 mt-1">Choose a piece, then tap any square to place it. The board starts empty.</p></div><label class="text-[11px] text-slate-300 flex items-center gap-2">Side to move <select id="editor-side-to-move" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1"><option value="w">White</option><option value="b">Black</option></select></label></div>
         <div id="editor-piece-palette" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
-        <div class="flex flex-wrap items-center justify-between gap-2"><p id="editor-validation" class="text-[11px] text-amber-300">Place exactly one king for each side. Piece limits apply separately to White and Black.</p><button id="btn-editor-clear" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-semibold">Clear board</button></div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><p id="editor-validation" class="text-[11px] text-amber-300">Place exactly one king for each side. Promoted pieces are allowed; pawns cannot be placed on the first or eighth rank.</p><button id="btn-editor-clear" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-semibold">Clear board</button></div>
       </section>
 
       <!-- Bottom Player Bar (White when unflipped) -->
@@ -1804,7 +1804,7 @@
     }
 
     function editorCounts() {
-      const limits = { k:1, q:1, r:2, b:2, n:2, p:8 };
+      const limits = { k:1, q:9, r:10, b:10, n:10, p:8 };
       const counts = { w:{k:0,q:0,r:0,b:0,n:0,p:0}, b:{k:0,q:0,r:0,b:0,n:0,p:0} };
       state.editorBoard.forEach(row => row.forEach(piece => { if (piece) counts[piece.color][piece.type]++; }));
       return { limits, counts };
@@ -1819,6 +1819,11 @@
           if (data.counts[color][type] > data.limits[type]) errors.push((color === 'w' ? 'White' : 'Black') + ' has too many ' + type.toUpperCase() + ' pieces (max ' + data.limits[type] + ')');
         });
       });
+      state.editorBoard.forEach((row, rowIndex) => row.forEach(piece => {
+        if (piece && piece.type === 'p' && (rowIndex === 0 || rowIndex === 7)) {
+          errors.push((piece.color === 'w' ? 'White' : 'Black') + ' pawns cannot be placed on the first or eighth rank');
+        }
+      }));
       const el = document.getElementById('editor-validation');
       el.textContent = errors.length ? errors.join(' · ') : 'Position meets piece-count limits and has both kings. Ready to analyse.';
       el.className = 'text-[11px] ' + (errors.length ? 'text-amber-300' : 'text-emerald-300');
@@ -1828,6 +1833,10 @@
     function handleEditorSquareClick(square) {
       const file = square.charCodeAt(0) - 97, rank = 8 - Number(square[1]);
       const old = state.editorBoard[rank][file];
+      if (!state.editorEraseMode && state.editorSelectedPiece.type === 'p' && (rank === 0 || rank === 7)) {
+        showToast('Pawns cannot be placed on the first or eighth rank.', 'warn');
+        return;
+      }
       if (state.editorEraseMode) state.editorBoard[rank][file] = null;
       else {
         state.editorBoard[rank][file] = null;
