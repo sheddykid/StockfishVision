@@ -1937,15 +1937,35 @@
       showToast('Edited position is now the new analysis starting point.', 'success');
     }
 
+    function getCheckmatedSideRegardlessOfTurn(game) {
+      const fenParts = game.fen().split(' ');
+      if (fenParts.length < 2) return null;
+
+      // Check each colour as the side to move. This catches imported or
+      // edited positions whose FEN turn field is inconsistent with mate.
+      for (const color of ['w', 'b']) {
+        const testFenParts = [...fenParts];
+        testFenParts[1] = color;
+        try {
+          const testGame = new Chess(testFenParts.join(' '));
+          if (testGame.in_checkmate()) return color;
+        } catch (error) {
+          // Ignore an invalid test position and continue checking.
+        }
+      }
+      return null;
+    }
+
     function editFromSelectedPosition() {
       if (state.viewIndex < -1 || state.viewIndex >= state.history.length) return;
 
-      // A checkmated position is terminal, even if the FEN says the other
-      // side is next to move. Do not offer a continuation from this position.
-      if (state.game.in_checkmate()) {
-        const winner = state.game.turn() === 'w' ? 'Black' : 'White';
+      // Detect checkmate for either king, even when the FEN turn field is wrong.
+      const matedSide = getCheckmatedSideRegardlessOfTurn(state.game);
+      if (matedSide) {
+        const winner = matedSide === 'w' ? 'Black' : 'White';
+        const mated = matedSide === 'w' ? 'White' : 'Black';
         showToast(
-          '⚠️ This position is already checkmate — ' + winner + ' has won. You cannot continue from a checkmated position. Go back to a move before checkmate, or use Edit Board to change the position.',
+          '⚠️ ' + mated + ' is already checkmated — ' + winner + ' has won. You cannot continue from this position. Go back to a move before checkmate, or use Edit Board to change the position.',
           'warn'
         );
         return;
