@@ -399,6 +399,12 @@
           <span id="move-count-badge" class="text-[11px] font-mono text-slate-400">0 plies</span>
         </div>
 
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p class="text-[10px] text-slate-500">Select any move, then edit the position and continue with a new line.</p>
+          <button id="btn-edit-from-here" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/25 transition cursor-pointer">
+            Edit from selected position
+          </button>
+        </div>
         <div id="move-history-scroll" class="max-h-[210px] overflow-y-auto rounded-xl bg-studio-bg border border-studio-border divide-y divide-studio-border/50 font-mono text-xs">
           <div class="p-4 text-center text-slate-500 font-sans text-xs">
             Make a move on the board or select a candidate line to begin analysis.
@@ -1738,6 +1744,32 @@
       analyzeCurrentPosition();
     }
 
+    function editFromSelectedPosition() {
+      if (state.viewIndex < -1 || state.viewIndex >= state.history.length) return;
+
+      const removed = state.history.length - (state.viewIndex + 1);
+      state.history = state.history.slice(0, state.viewIndex + 1);
+
+      // Branching a game is an analysis action: allow either side to be edited.
+      state.mode = 'analysis';
+      document.getElementById('mode-analysis').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer';
+      document.getElementById('mode-play').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+      document.getElementById('play-vs-options').classList.add('hidden');
+
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      renderBoard();
+      renderMoveHistory();
+      analyzeCurrentPosition();
+
+      showToast(
+        removed > 0
+          ? 'Variation created. Moves after this position were removed from the active line; continue playing to build a new line.'
+          : 'Editing enabled. Make a move on the board to continue this line.',
+        'success'
+      );
+    }
+
     function loadPositionFromFenOrPgn(rawInput) {
       const text = rawInput.trim();
       if (!text) {
@@ -1815,6 +1847,7 @@
     // =========================================================================
     function bindUIEvents() {
       // Navigation buttons
+      document.getElementById('btn-edit-from-here').addEventListener('click', editFromSelectedPosition);
       document.getElementById('btn-first').addEventListener('click', () => jumpToMove(-1));
       document.getElementById('btn-prev').addEventListener('click', () => jumpToMove(state.viewIndex - 1));
       document.getElementById('btn-next').addEventListener('click', () => jumpToMove(state.viewIndex + 1));
