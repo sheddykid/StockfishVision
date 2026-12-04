@@ -350,8 +350,8 @@
           <!-- Depth Control -->
           <div class="flex items-center gap-2">
             <label for="depth-slider" class="text-xs text-slate-400">Depth:</label>
-            <input id="depth-slider" type="range" min="8" max="16" value="12" class="w-20 sm:w-24" />
-            <span id="depth-value" class="text-xs font-mono font-bold text-emerald-400 w-5 text-right">12</span>
+            <input id="depth-slider" type="range" min="8" max="14" value="10" class="w-20 sm:w-24" />
+            <span id="depth-value" class="text-xs font-mono font-bold text-emerald-400 w-5 text-right">10</span>
           </div>
         </div>
 
@@ -549,7 +549,7 @@
       pendingPromotion: null, // { from, to }
       mode: 'analysis', // 'analysis' | 'play'
       playerColor: 'w', // 'w' | 'b' (used in 'play' mode)
-      targetDepth: 12,
+      targetDepth: 10,
       workerSearchActive: false,
       pendingEngineSearch: null,
       workerSearchTimer: null,
@@ -728,7 +728,7 @@
             uciReady = true;
             clearTimeout(initTimeout);
             worker.postMessage('setoption name Threads value 1');
-            worker.postMessage('setoption name Hash value 64');
+            worker.postMessage('setoption name Hash value 32');
             worker.postMessage('setoption name MultiPV value 3');
             worker.postMessage('isready');
           } else if (line === 'readyok') {
@@ -791,9 +791,9 @@
             state.workerSearchActive = false;
             const best = state.topLines[1];
             if (best) finalizeMoveClassification(best.whiteCp, best.whiteMate);
-            if (!best) showToast('Engine search timed out. Try a lower depth.', 'warn');
+            if (!best) showToast('Engine search timed out. Try again or lower the depth.', 'warn');
           }
-        }, 1500);
+        }, 700);
       }, job.timeout);
     }
 
@@ -896,7 +896,7 @@
         '<div class="p-3.5 rounded-xl bg-studio-card/70 border border-studio-border text-xs text-slate-400">Analysing position…</div>';
 
       if (state.worker) {
-        const job = { fen, searchId, timeout: 8500 };
+        const job = { fen, searchId, timeout: 3000 };
         if (state.workerSearchActive) {
           state.pendingEngineSearch = job;
           state.worker.postMessage('stop');
@@ -907,7 +907,7 @@
         state.currentAnalysisFen = fen;
         const controller = new AbortController();
         state.cloudAbortController = controller;
-        const timeout = setTimeout(() => controller.abort(), 10000);
+        const timeout = setTimeout(() => controller.abort(), 5500);
         try {
           const res = await fetch('https://chess-api.com/v1', {
             method: 'POST',
@@ -916,7 +916,7 @@
             body: JSON.stringify({
               fen,
               variants: 3,
-              depth: Math.min(state.targetDepth, 14)
+              depth: Math.min(state.targetDepth, 10)
             })
           });
           if (!res.ok) throw new Error(`Cloud engine returned HTTP ${res.status}`);
