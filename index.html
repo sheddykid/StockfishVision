@@ -1916,6 +1916,26 @@
       const errors = validateEditorPosition();
       if (errors.length) { showToast('Cannot analyse yet: ' + errors.join('; ') + '.', 'error'); return; }
       const fen = editorBoardToFen();
+
+      // Reject a board that is already checkmate for either colour, even if
+      // the selected side-to-move field is the opposite colour.
+      try {
+        const candidateGame = new Chess(fen);
+        const matedSide = getCheckmatedSideRegardlessOfTurn(candidateGame);
+        if (matedSide) {
+          const mated = matedSide === 'w' ? 'White' : 'Black';
+          const winner = matedSide === 'w' ? 'Black' : 'White';
+          showToast(
+            '⚠️ This position is already checkmate: ' + mated + ' has no legal move and ' + winner + ' has won. Analysis cannot continue. Please edit the board and try again.',
+            'warn'
+          );
+          return;
+        }
+      } catch (error) {
+        showToast('Position could not be checked for checkmate. Please review the board and try again.', 'error');
+        return;
+      }
+
       const validation = new Chess().validate_fen(fen);
       if (!validation.valid) { showToast('Position cannot be loaded: ' + validation.error, 'error'); return; }
       try { state.game = new Chess(fen); } catch (error) { showToast('Chess engine rejected this position: ' + error.message, 'error'); return; }
