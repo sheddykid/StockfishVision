@@ -734,7 +734,7 @@
       state.workerSearchActive = true;
       state.worker.postMessage('setoption name MultiPV value 3');
       state.worker.postMessage(`position fen ${job.fen}`);
-      state.worker.postMessage(`go movetime ${job.movetime}`);
+      state.worker.postMessage(`go depth ${state.targetDepth}`);
       clearTimeout(state.workerSearchTimer);
       state.workerSearchTimer = setTimeout(() => {
         if (!state.workerSearchActive || job.searchId !== state.currentSearchId) return;
@@ -850,7 +850,7 @@
         '<div class="p-3.5 rounded-xl bg-studio-card/70 border border-studio-border text-xs text-slate-400">Analysing position…</div>';
 
       if (state.worker) {
-        const job = { fen, searchId, movetime: Math.min(6500, 1200 + state.targetDepth * 350), timeout: 9000 };
+        const job = { fen, searchId, timeout: 8500 };
         if (state.workerSearchActive) {
           state.pendingEngineSearch = job;
           state.worker.postMessage('stop');
