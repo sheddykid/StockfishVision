@@ -1128,45 +1128,39 @@
         const isKnightMove = piece && piece.type === 'n';
 
         if (isKnightMove) {
-          // Knights travel in an L-shape: use a curved, visibly bent route instead of a straight shaft.
-          const ux = dx / len;
-          const uy = dy / len;
-          const px = -uy;
-          const py = ux;
-          const startOffset = 22;
+          // Knights move in an L: travel the two-square leg first, then turn 90 degrees.
+          const verticalFirst = Math.abs(dy) >= Math.abs(dx);
+          const firstUx = verticalFirst ? 0 : Math.sign(dx);
+          const firstUy = verticalFirst ? Math.sign(dy) : 0;
+          const finalUx = verticalFirst ? Math.sign(dx) : 0;
+          const finalUy = verticalFirst ? 0 : Math.sign(dy);
+          const startOffset = 18;
           const headLength = style.headSize;
-          const sx = from.x + ux * startOffset;
-          const sy = from.y + uy * startOffset;
-          const ex = to.x - ux * headLength;
-          const ey = to.y - uy * headLength;
-          const bendDirection = ((rank + (from.x < to.x ? 1 : 0)) % 2 === 0) ? 1 : -1;
-          const bend = 78 * bendDirection;
-          const cx = (sx + ex) / 2 + px * bend;
-          const cy = (sy + ey) / 2 + py * bend;
-          const tx = ex - cx;
-          const ty = ey - cy;
-          const tangentLength = Math.hypot(tx, ty) || 1;
-          const tux = tx / tangentLength;
-          const tuy = ty / tangentLength;
-          const tpx = -tuy;
-          const tpy = tux;
           const headHalf = style.headSize * 0.62;
-          const baseX = to.x - tux * headLength;
-          const baseY = to.y - tuy * headLength;
-          const headBaseLeft = `${baseX + tpx * headHalf},${baseY + tpy * headHalf}`;
-          const headBaseRight = `${baseX - tpx * headHalf},${baseY - tpy * headHalf}`;
-          const badgeT = 0.42;
-          const badgeX = (1-badgeT)*(1-badgeT)*sx + 2*(1-badgeT)*badgeT*cx + badgeT*badgeT*ex;
-          const badgeY = (1-badgeT)*(1-badgeT)*sy + 2*(1-badgeT)*badgeT*cy + badgeT*badgeT*ey;
+
+          const sx = from.x + firstUx * startOffset;
+          const sy = from.y + firstUy * startOffset;
+          const bendX = verticalFirst ? from.x : to.x;
+          const bendY = verticalFirst ? to.y : from.y;
+          const ex = to.x - finalUx * headLength;
+          const ey = to.y - finalUy * headLength;
+          const baseX = to.x - finalUx * headLength;
+          const baseY = to.y - finalUy * headLength;
+          const perpX = -finalUy;
+          const perpY = finalUx;
+          const headBaseLeft = `${baseX + perpX * headHalf},${baseY + perpY * headHalf}`;
+          const headBaseRight = `${baseX - perpX * headHalf},${baseY - perpY * headHalf}`;
+          const badgeX = from.x + firstUx * 38;
+          const badgeY = from.y + firstUy * 38;
 
           svgMarkup += `
             <g class="analysis-arrow-group" style="opacity: ${opacity};">
-              <path d="M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}"
-                fill="none" stroke="#0f1115" stroke-width="${style.width + 5}" stroke-linecap="round" />
-              <path d="M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}"
-                fill="none" stroke="${style.fill}" stroke-width="${style.width}" stroke-linecap="round" />
+              <path d="M ${sx} ${sy} L ${bendX} ${bendY} L ${ex} ${ey}"
+                fill="none" stroke="#0f1115" stroke-width="${style.width + 5}" stroke-linecap="square" stroke-linejoin="miter" />
+              <path d="M ${sx} ${sy} L ${bendX} ${bendY} L ${ex} ${ey}"
+                fill="none" stroke="${style.fill}" stroke-width="${style.width}" stroke-linecap="square" stroke-linejoin="miter" />
               <polygon points="${headBaseLeft} ${to.x},${to.y} ${headBaseRight}"
-                fill="${style.fill}" stroke="#0f1115" stroke-width="2.5" stroke-linejoin="round" />
+                fill="${style.fill}" stroke="#0f1115" stroke-width="2.5" stroke-linejoin="miter" />
               <circle cx="${badgeX}" cy="${badgeY}" r="13" fill="#0f1115" stroke="${style.fill}" stroke-width="2.5" />
               <text x="${badgeX}" y="${badgeY + 4.5}" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">${rank}</text>
             </g>
