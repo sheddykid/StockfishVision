@@ -850,66 +850,110 @@
       const detailEl = document.getElementById('mate-pattern-detail');
       if (!statusEl || !nameEl || !detailEl) return;
 
-      if (!state.game.in_checkmate()) {
+      if (!state.game.isCheckmate()) {
         statusEl.textContent = 'INACTIVE';
         statusEl.className = 'text-[10px] font-mono text-slate-500';
         nameEl.textContent = 'No checkmate yet';
-        detailEl.textContent = 'This panel identifies the mating pattern after a checkmate is reached.';
+        detailEl.textContent = 'Recognises named mating patterns and special checkmate methods when the game ends.';
         return;
       }
 
       const board = state.game.board();
       const matedColor = state.game.turn();
       const winner = matedColor === 'w' ? 'Black' : 'White';
-      const king = matedColor === 'w' ? 'k' : 'K';
-      let kingSquare = null;
-      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-        if (board[r][c] && board[r][c].type === 'k' && board[r][c].color === matedColor) kingSquare = { r, c };
-      }
-
-      const last = state.history[state.viewIndex];
+      const last = state.history[state.viewIndex] || null;
       const previousFen = state.viewIndex > 0 ? state.history[state.viewIndex - 1].fen : null;
       const previousGame = previousFen ? new Chess(previousFen) : null;
       const matingPiece = previousGame && last ? previousGame.get(last.from) : null;
-      const pieceType = matingPiece ? matingPiece.type : '';
-      const ownPiecesAround = kingSquare ? (() => {
-        let count = 0;
-        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-          if (!dr && !dc) continue;
-          const r = kingSquare.r + dr, c = kingSquare.c + dc;
-          if (r >= 0 && r < 8 && c >= 0 && c < 8 && board[r][c] && board[r][c].color === matedColor) count++;
+      const pieceType = matingPiece?.type || last?.piece || '';
+      const kingSquare = (() => {
+        for (let r=0;r<8;r++) for(let c=0;c<8;c++) {
+          const p=board[r][c];
+          if(p && p.type==='k' && p.color===matedColor) return {r,c};
         }
-        return count;
+        return null;
+      })();
+      const inside = (r,c) => r>=0 && r<8 && c>=0 && c<8;
+      const ownAround = kingSquare ? (() => {
+        let n=0;
+        for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) {
+          if(!dr&&!dc) continue;
+          const r=kingSquare.r+dr,c=kingSquare.c+dc;
+          if(inside(r,c) && board[r][c]?.color===matedColor) n++;
+        }
+        return n;
       })() : 0;
-      const kingOnBackRank = kingSquare && (kingSquare.r === 0 || kingSquare.r === 7);
-      const kingNearCorner = kingSquare && ((kingSquare.r === 0 || kingSquare.r === 7) && (kingSquare.c === 0 || kingSquare.c === 7));
-      let pattern = 'Standard checkmate';
-      let explanation = winner + ' delivered checkmate. This position does not clearly match one of the named textbook patterns.';
-
-      if (pieceType === 'n' && ownPiecesAround >= 3) {
-        pattern = 'Smothered mate';
-        explanation = 'A knight delivers the final check while the defending king is boxed in by its own pieces.';
-      } else if (pieceType === 'r' && kingOnBackRank) {
-        pattern = 'Back-rank mate';
-        explanation = 'A rook finishes the game along the back rank while the king has no safe escape square.';
-      } else if (pieceType === 'r' && kingNearCorner) {
-        pattern = 'Arabian mate (possible)';
-        explanation = 'A rook mates a king near the corner, a pattern commonly supported by a knight. Verify the supporting-piece arrangement on the board.';
-      } else if (pieceType === 'n' && kingNearCorner) {
-        pattern = 'Anastasia-style mate (possible)';
-        explanation = 'A knight gives mate near the edge of the board. The classic pattern also requires a rook to control the escape line.';
-      } else if (pieceType === 'q' && ownPiecesAround >= 2) {
-        pattern = 'Dovetail-style mate (possible)';
-        explanation = 'The queen delivers mate close to the king while its own pieces restrict escape squares.';
-      } else if (pieceType === 'b') {
-        pattern = 'Bishop checkmate';
-        explanation = 'A bishop delivers the final check. A classic Boden’s mate specifically requires two bishops attacking on crossing diagonals.';
+      const edge = kingSquare && (kingSquare.r===0 || kingSquare.r===7 || kingSquare.c===0 || kingSquare.c===7);
+      const corner = kingSquare && (kingSquare.r===0 || kingSquare.r===7) && (kingSquare.c===0 || kingSquare.c===7);
+      const squareName = (r,c) => 'abcdefgh'[c] + (8-r);
+      const kingName = kingSquare ? squareName(kingSquare.r,kingSquare.c) : '';
+      const attackers = [];
+      const attacks = (r,c,p) => {
+        const dr=r-p.r, dc=c-p.c, ar=Math.abs(dr), ac=Math.abs(dc);
+        if(p.type==='n') return (ar===2&&ac===1)||(ar===1&&ac===2);
+        if(p.type==='k') return Math.max(ar,ac)===1;
+        if(p.type==='p') return p.color==='w' ? dr===-1&&ac===1 : dr===1&&ac===1;
+        let line = p.type==='q' ? (dr===0||dc===0||ar===ac) :
+          p.type==='r' ? (dr===0||dc===0) : p.type==='b' ? ar===ac : false;
+        if(!line || (!dr&&!dc)) return false;
+        const sr=Math.sign(dr), sc=Math.sign(dc);
+        let rr=p.r+sr, cc=p.c+sc;
+        while(rr!==r || cc!==c) {
+          if(board[rr][cc]) return false;
+          rr+=sr; cc+=sc;
+        }
+        return true;
+      };
+      if(kingSquare) {
+        for(let r=0;r<8;r++) for(let c=0;c<8;c++) {
+          const p=board[r][c];
+          if(p && p.color!==matedColor && attacks(kingSquare.r,kingSquare.c,{...p,r,c})) attackers.push({type:p.type,color:p.color,r,c});
+        }
       }
 
+      const matches = [];
+      const add = (name, reason, confidence='Likely') => matches.push({name,reason,confidence});
+      const isRookOrQueen = pieceType==='r' || pieceType==='q';
+      const lastSan = last?.san || '';
+      const moveCount = state.history.length;
+
+      // Exact special-move / check-delivery categories.
+      if(last?.flags?.includes('e')) add('En passant checkmate','The en-passant capture itself delivers checkmate.','Exact');
+      if(last?.flags?.includes('k') || last?.flags?.includes('q')) add('Castling checkmate','Castling delivers checkmate.','Exact');
+      if(last?.promotion) add(last.promotion==='n'?'Knight-promotion mate':last.promotion==='b'?'Bishop-promotion mate':last.promotion==='r'?'Rook-promotion mate':'Queen-promotion mate','A pawn promotes and the resulting position is checkmate.','Exact');
+      if(attackers.length>=2) add('Double-check mate','Two pieces simultaneously attack the mated king.','Exact');
+      if(attackers.length===1 && last && !attackers.some(p=>p.r===('87654321'.indexOf(last.to?.[1])) && p.c===('abcdefgh'.indexOf(last.to?.[0])))) {
+        add('Discovered-check mate','The final move reveals a different piece’s attack on the king.','Likely');
+      }
+      if(pieceType==='p') add('Pawn checkmate','A pawn delivers the final check.','Exact');
+
+      // Named board-pattern recognisers. These are conservative signatures, not proof of a historical game.
+      if(pieceType==='n' && ownAround>=3) add('Smothered mate','A knight gives mate while the king is boxed in by its own pieces.');
+      if(isRookOrQueen && kingSquare && (kingSquare.r===0 || kingSquare.r===7) && last?.to && last.to[1]===String(8-kingSquare.r)) add('Back-rank mate','A rook or queen mates along the king’s back rank.');
+      if(pieceType==='r' && corner && board.some(row=>row.some(p=>p?.type==='n'&&p.color!==matedColor))) add('Arabian-mate candidate','A rook mates near the corner with a knight present to restrict escape.');
+      if(pieceType==='r' && edge && board.some(row=>row.some(p=>p?.type==='n'&&p.color!==matedColor))) add('Anastasia-mate candidate','A rook mates an edge-bound king with a knight helping control escape squares.');
+      if(pieceType==='b' && board.flat().filter(p=>p?.type==='b'&&p.color!==matedColor).length>=2) add('Boden’s-mate candidate','A bishop gives mate while the attacker has a second bishop; verify the crossing-diagonal pattern.');
+      if(kingSquare && [-1,1].every(dc=>inside(kingSquare.r,kingSquare.c+dc)&&board[kingSquare.r][kingSquare.c+dc]?.color===matedColor)) add('Epaulette-mate candidate','The king is flanked horizontally by its own pieces.');
+      if(pieceType==='q' && ownAround>=2) add('Dovetail / Swallow’s-tail candidate','The queen mates close to the king while its own pieces restrict escape squares.');
+      if(edge && attackers.some(p=>p.type==='r'||p.type==='q')) add('Corridor / edge mate','A major piece mates a king confined to the edge of the board.');
+      if(pieceType==='q' && (kingName==='f7'||kingName==='f2') && board.some(row=>row.some(p=>p?.type==='b'&&p.color!==matedColor))) add('Scholar’s-mate pattern candidate','Queen and bishop converge on the f-file king-side mating zone.');
+      if(moveCount===4 && /Qh4#|Qh5#|Qh4\+/.test(lastSan)) add('Fool’s-mate family candidate','The game ended in the characteristic early queen diagonal attack.');
+
+      // Broad tactical and endgame descriptors that can be stated without overclaiming a named pattern.
+      if(pieceType==='n' && edge) add('Knight edge mate','A knight delivers mate with the king on the board edge.');
+      if(pieceType==='b') add('Bishop-delivered mate','The bishop is the mating piece.');
+      if(pieceType==='r') add('Rook-delivered mate','The rook is the mating piece.');
+      if(pieceType==='q') add('Queen-delivered mate','The queen is the mating piece.');
+      if(pieceType==='n' && attackers.length===1) add('Knight-delivered mate','The knight is the mating piece.');
+      if(matches.length===0) add('Unclassified checkmate','Checkmate is confirmed, but no reliable named pattern signature matched.','Confirmed mate');
+
+      // De-duplicate repeated labels while preserving strongest / earliest match.
+      const unique = [...new Map(matches.map(m=>[m.name,m])).values()];
+      const primary = unique.find(m=>m.confidence==='Exact') || unique.find(m=>m.confidence==='Likely') || unique[0];
       statusEl.textContent = 'CHECKMATE';
       statusEl.className = 'text-[10px] font-mono text-rose-300';
-      nameEl.textContent = pattern;
-      detailEl.textContent = explanation;
+      nameEl.textContent = primary.name;
+      detailEl.textContent = primary.reason + (unique.length>1 ? ' Additional tags: ' + unique.filter(m=>m!==primary).map(m=>m.name).join(' · ') + '.' : '');
     }
 
     async function analyzeCurrentPosition() {
@@ -1505,6 +1549,10 @@
         from: moveResult.from,
         to: moveResult.to,
         color: moverColor,
+        piece: moveResult.piece,
+        captured: moveResult.captured || null,
+        promotion: moveResult.promotion || null,
+        flags: moveResult.flags || '',
         prevBestWhiteCp,
         classification: null,
         evalText: '...',
