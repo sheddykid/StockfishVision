@@ -1394,7 +1394,7 @@
           let pieceHtml = '';
           if (piece) {
             const key = piece.color + piece.type.toUpperCase();
-            pieceHtml = `<div class="w-full h-full flex items-center justify-center" draggable="true" data-sq="${sq}">${PIECE_SVGS[key]}</div>`;
+            pieceHtml = `<div class="w-full h-full flex items-center justify-center" draggable="${state.boardEditMode ? 'false' : 'true'}" data-sq="${sq}">${PIECE_SVGS[key]}</div>`;
           }
 
           // Legal move dot or capture ring
@@ -1419,7 +1419,8 @@
       grid.innerHTML = html;
       attachSquareEvents();
       updateBoardMetadata();
-      drawTop3Arrows();
+      if (state.boardEditMode) document.getElementById('arrows-svg').innerHTML = '';
+      else drawTop3Arrows();
     }
 
     function attachSquareEvents() {
@@ -1609,9 +1610,14 @@
       const fenBadge = document.getElementById('game-fen-badge');
       const gameoverBanner = document.getElementById('gameover-banner');
 
-      fenBadge.textContent = state.game.fen().split(' ').slice(0, 4).join(' ');
+      fenBadge.textContent = state.boardEditMode ? 'Custom position builder' : state.game.fen().split(' ').slice(0, 4).join(' ');
 
-      if (state.game.in_checkmate()) {
+      if (state.boardEditMode) {
+        const side = document.getElementById('editor-side-to-move').value;
+        turnEl.textContent = (side === 'w' ? 'White' : 'Black') + ' to move · EDITING';
+        turnEl.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300';
+        gameoverBanner.classList.add('hidden');
+      } else if (state.game.in_checkmate()) {
         const winner = state.game.turn() === 'w' ? 'Black' : 'White';
         turnEl.textContent = `Checkmate • ${winner} wins`;
         turnEl.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300';
