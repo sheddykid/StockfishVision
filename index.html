@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StockfishVision — Real-Time Top 3 Chess Analysis</title>
+  <title>StockfishVision — Stockfish 17.1 Chess Analysis</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chess.js for full legal move validation, SAN conversion, FEN & PGN -->
@@ -136,6 +136,44 @@
       cursor: pointer;
       border: 2px solid #0f1115;
     }
+
+    /* StockfishVision redesign: restrained graphite workspace with a clear board-first hierarchy */
+    :root { color-scheme: dark; }
+    body { background: #0b1017 !important; color: #e8edf4; }
+    header { background: rgba(12,18,27,.92) !important; border-color: #263343 !important; }
+    header > div { max-width: 1560px !important; padding-top: 15px !important; padding-bottom: 15px !important; }
+    main { max-width: 1560px !important; gap: 24px !important; padding-top: 24px !important; }
+    .bg-studio-panel { background: #121b27 !important; }
+    .bg-studio-card { background: #192536 !important; }
+    .bg-studio-bg { background: #0d141e !important; }
+    .border-studio-border { border-color: #2a394b !important; }
+    .rounded-2xl { border-radius: 18px !important; }
+    aside > div { border: 1px solid #2a394b !important; box-shadow: 0 12px 32px rgba(0,0,0,.18) !important; padding: 18px !important; }
+    #board-aspect-wrapper { border: 1px solid #34475d !important; border-radius: 12px !important; box-shadow: 0 24px 70px rgba(0,0,0,.42) !important; isolation: isolate; }
+    #chessboard-grid { position: relative; z-index: 1; }
+    #arrows-svg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; z-index: 40 !important; display: block !important; overflow: visible; pointer-events: none !important; }
+    .sq-light { background: #e6e9e5 !important; }
+    .sq-dark { background: #78918a !important; }
+    .sq-light.sq-last-move { background: #d7dc83 !important; }
+    .sq-dark.sq-last-move { background: #a9b65c !important; }
+    .candidate-card { border-radius: 13px !important; padding: 15px !important; background: #172333 !important; }
+    .candidate-card:hover { transform: translateY(-1px); }
+    #top3-moves-list { gap: 10px !important; }
+    #engine-status-pill { border-radius: 999px !important; padding: 8px 13px !important; }
+    #preset-select, button, input { transition: all .16s ease; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #8ed7b1; outline-offset: 2px; }
+    #eval-bar-container { border-radius: 8px !important; }
+    #move-history-scroll { background: #0d141e !important; }
+    @media (min-width: 1024px) {
+      main { grid-template-columns: minmax(0, 1.15fr) minmax(390px, .85fr) !important; }
+      main > section { grid-column: span 1 / span 1 !important; }
+      main > aside { grid-column: span 1 / span 1 !important; position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 4px; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 12px !important; gap: 14px !important; }
+      #board-aspect-wrapper { border-radius: 8px !important; }
+      aside > div { padding: 14px !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30">
@@ -153,9 +191,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-lg font-bold tracking-tight text-white">Stockfish<span class="text-emerald-400">Vision</span></h1>
-            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Multi-PV 3</span>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">TOP 3 LINES</span>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block">Real-time Grandmaster Engine & Top-3 Candidate Move Overlay</p>
+          <p class="text-xs text-slate-400 hidden sm:block">Deep analysis · candidate lines · move review</p>
         </div>
       </div>
 
@@ -224,7 +262,7 @@
           <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8"></div>
 
           <!-- Top-3 Stockfish Candidate Arrows Overlay (SVG) -->
-          <svg id="arrows-svg" viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+          <svg id="arrows-svg" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true" class="absolute inset-0 w-full h-full pointer-events-none z-40"></svg>
 
           <!-- Promotion Choice Overlay Modal (when pawn reaches 8th/1st rank) -->
           <div id="promotion-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-xs z-30 flex items-center justify-center">
@@ -428,7 +466,7 @@
      * 1. Chess State Manager (chess.js wrapper + history timeline + move classification)
      * 2. Crisp Tournament SVG Chess Piece Renderer & Interactive Drag/Click Board
      * 3. SVG Overlay Engine for Top 3 Color-Coded Candidate Arrows (#1 Emerald, #2 Sky, #3 Amber)
-     * 4. Dual-Engine Stockfish Controller (Blob Web Worker Stockfish 10 MultiPV=3 + Hybrid Cloud Stockfish API Fallback)
+     * 4. Dual-Engine Stockfish Controller (Stockfish.js 17.1 WASM Web Worker MultiPV=3 + Hybrid Cloud Stockfish API Fallback)
      */
 
     // =========================================================================
@@ -660,12 +698,19 @@
 
     async function initStockfishEngine() {
       try {
-        const stockfishUrl = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
-        const response = await fetch(stockfishUrl, { cache: 'force-cache' });
-        if (!response.ok) throw new Error('Stockfish CDN fetch failed');
-        const scriptText = await response.text();
-        const blob = new Blob([scriptText], { type: 'application/javascript' });
-        const workerUrl = URL.createObjectURL(blob);
+        // Stockfish.js 17.1 lite single-threaded WASM build; no COOP/COEP required.
+        const engineBase = 'https://unpkg.com/stockfish@17.1.0/src/';
+        const workerBootstrap = `
+          self.Module = self.Module || {};
+          self.Module.locateFile = function (path) {
+            return path.endsWith('.wasm')
+              ? '${engineBase}stockfish-17.1-lite-single-03e3232.wasm'
+              : '${engineBase}' + path;
+          };
+          importScripts('${engineBase}stockfish-17.1-lite-single-03e3232.js');
+        `;
+        const workerBlob = new Blob([workerBootstrap], { type: 'application/javascript' });
+        const workerUrl = URL.createObjectURL(workerBlob);
         const worker = new Worker(workerUrl);
         state.worker = worker;
         let uciReady = false;
@@ -678,7 +723,7 @@
         }, 8000);
 
         worker.onmessage = (event) => {
-          const line = typeof event.data === 'string' ? event.data : '';
+          const line = typeof event.data === 'string' ? event.data : (event.data && typeof event.data === 'object' ? String(event.data) : '');
           if (line === 'uciok') {
             uciReady = true;
             clearTimeout(initTimeout);
@@ -687,7 +732,7 @@
             worker.postMessage('setoption name MultiPV value 3');
             worker.postMessage('isready');
           } else if (line === 'readyok') {
-            updateEngineStatus('worker', `Stockfish Engine • Depth ${state.targetDepth}`);
+            updateEngineStatus('worker', `Stockfish 17.1 • Depth ${state.targetDepth}`);
             analyzeCurrentPosition();
           } else if (line.startsWith('info ') && line.includes(' pv ')) {
             if (state.workerSearchActive) handleUciInfoLine(line);
@@ -724,7 +769,7 @@
 
     function enableCloudFallback() {
       state.worker = null;
-      updateEngineStatus('cloud', `Cloud Stockfish • Depth ${state.targetDepth}`);
+      updateEngineStatus('cloud', `Cloud fallback • Depth ${state.targetDepth}`);
       analyzeCurrentPosition();
     }
 
@@ -1010,7 +1055,7 @@
     function renderAnalysisUI(depth) {
       document.getElementById('live-depth-badge').textContent = `Depth ${depth}/${state.targetDepth}`;
       if (state.engineType === 'worker') {
-        document.getElementById('engine-status-text').textContent = `Stockfish Engine • Depth ${depth}/${state.targetDepth}`;
+        document.getElementById('engine-status-text').textContent = `Stockfish 17.1 • Depth ${depth}/${state.targetDepth}`;
       }
 
       const bestLine = state.topLines[1];
@@ -1073,6 +1118,7 @@
 
       listEl.innerHTML = html;
       drawTop3Arrows();
+      requestAnimationFrame(drawTop3Arrows);
     }
 
     function highlightArrowRank(rank) {
@@ -1109,6 +1155,11 @@
      */
     function drawTop3Arrows() {
       const svg = document.getElementById('arrows-svg');
+      svg.setAttribute('viewBox', '0 0 800 800');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.style.visibility = 'visible';
+      svg.style.zIndex = '40';
+      svg.style.pointerEvents = 'none';
       if (!state.showArrows || state.game.game_over()) {
         svg.innerHTML = '';
         return;
@@ -1117,7 +1168,7 @@
       let svgMarkup = '';
       drawOrder.forEach((rank) => {
         const line = state.topLines[rank];
-        if (!line || !line.firstMove) return;
+        if (!line || !line.firstMove || !line.firstMove.from || !line.firstMove.to) return;
         const style = RANK_STYLES[rank - 1];
         const from = squareToSvgCoords(line.firstMove.from);
         const to = squareToSvgCoords(line.firstMove.to);
@@ -1246,6 +1297,7 @@
       attachSquareEvents();
       updateBoardMetadata();
       drawTop3Arrows();
+      requestAnimationFrame(drawTop3Arrows);
     }
 
     function attachSquareEvents() {
