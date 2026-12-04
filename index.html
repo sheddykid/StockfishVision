@@ -247,6 +247,12 @@
         </div>
       </div>
 
+      <section id="board-editor-panel" class="hidden w-full max-w-[640px] mt-3 bg-studio-panel border border-sky-500/40 rounded-2xl p-3 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Position Builder</h3><p class="text-[10px] text-slate-400 mt-1">Choose a piece, then tap any square to place it. The board starts empty.</p></div><label class="text-[11px] text-slate-300 flex items-center gap-2">Side to move <select id="editor-side-to-move" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1"><option value="w">White</option><option value="b">Black</option></select></label></div>
+        <div id="editor-piece-palette" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><p id="editor-validation" class="text-[11px] text-amber-300">Place exactly one king for each side. Piece limits apply separately to White and Black.</p><button id="btn-editor-clear" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-semibold">Clear board</button></div>
+      </section>
+
       <!-- Bottom Player Bar (White when unflipped) -->
       <div class="w-full max-w-[640px] flex items-center justify-between mt-2 px-1">
         <div class="flex items-center gap-2.5">
@@ -545,7 +551,10 @@
       hoveredLineRank: null,
       lastBestEvalWhiteCp: 25, // Track prior position's best eval (from White's perspective) for move classification
       boardEditMode: false,
-      boardEditSnapshot: null
+      boardEditSnapshot: null,
+      editorBoard: null,
+      editorSelectedPiece: { color: 'w', type: 'q' },
+      editorEraseMode: false
     };
 
     // =========================================================================
@@ -1350,9 +1359,9 @@
     // =========================================================================
     function renderBoard() {
       const grid = document.getElementById('chessboard-grid');
-      const board = state.game.board();
-      const inCheck = state.game.in_check();
-      const turn = state.game.turn();
+      const board = state.boardEditMode ? state.editorBoard : state.game.board();
+      const inCheck = state.boardEditMode ? false : state.game.in_check();
+      const turn = state.boardEditMode ? (document.getElementById('editor-side-to-move').value || 'w') : state.game.turn();
       const lastMove = state.viewIndex >= 0 ? state.history[state.viewIndex] : null;
 
       let html = '';
@@ -1419,7 +1428,7 @@
         const sq = sqEl.dataset.square;
 
         // Click / Tap handling
-        sqEl.addEventListener('click', () => handleSquareClick(sq));
+        sqEl.addEventListener('click', () => state.boardEditMode ? handleEditorSquareClick(sq) : handleSquareClick(sq));
 
         // Drag-and-Drop handling
         sqEl.addEventListener('dragstart', (e) => {
@@ -1771,8 +1780,101 @@
       if (cancel) { cancel.classList.toggle('hidden', !active); cancel.classList.toggle('flex', active); }
     }
 
+    function buildEditorPalette() {
+      const palette = document.getElementById('editor-piece-palette');
+      const items = [];
+      ['w','b'].forEach(color => ['k','q','r','b','n','p'].forEach(type => items.push({color,type})));
+      palette.innerHTML = items.map(item => {
+        const key = item.color + item.type.toUpperCase();
+        const active = !state.editorEraseMode && state.editorSelectedPiece.color === item.color && state.editorSelectedPiece.type === item.type;
+        return '<button type="button" data-editor-color="' + item.color + '" data-editor-type="' + item.type + '" class="rounded-lg border p-2 flex flex-col items-center gap-1 ' + (active ? 'border-sky-400 bg-sky-500/20' : 'border-studio-border bg-studio-bg') + '">' + PIECE_SVGS[key] + '<span class="text-[10px] text-slate-400">' + (item.color === 'w' ? 'White ' : 'Black ') + item.type.toUpperCase() + '</span></button>';
+      }).join('') + '<button type="button" id="editor-eraser" class="rounded-lg border p-2 text-xs ' + (state.editorEraseMode ? 'border-rose-400 bg-rose-500/20' : 'border-studio-border bg-studio-bg') + '">⌫<span class="block text-[10px]">Erase</span></button>';
+      palette.querySelectorAll('[data-editor-type]').forEach(btn => btn.addEventListener('click', () => {
+        state.editorSelectedPiece = { color: btn.dataset.editorColor, type: btn.dataset.editorType };
+        state.editorEraseMode = false;
+        buildEditorPalette();
+      }));
+      document.getElementById('editor-eraser').addEventListener('click', () => { state.editorEraseMode = true; buildEditorPalette(); });
+    }
+
+    function editorCounts() {
+      const limits = { k:1, q:1, r:2, b:2, n:2, p:8 };
+      const counts = { w:{k:0,q:0,r:0,b:0,n:0,p:0}, b:{k:0,q:0,r:0,b:0,n:0,p:0} };
+      state.editorBoard.forEach(row => row.forEach(piece => { if (piece) counts[piece.color][piece.type]++; }));
+      return { limits, counts };
+    }
+
+    function validateEditorPosition() {
+      const data = editorCounts();
+      const errors = [];
+      ['w','b'].forEach(color => {
+        if (data.counts[color].k !== 1) errors.push((color === 'w' ? 'White' : 'Black') + ' must have exactly one king');
+        Object.keys(data.limits).forEach(type => {
+          if (data.counts[color][type] > data.limits[type]) errors.push((color === 'w' ? 'White' : 'Black') + ' has too many ' + type.toUpperCase() + ' pieces (max ' + data.limits[type] + ')');
+        });
+      });
+      const el = document.getElementById('editor-validation');
+      el.textContent = errors.length ? errors.join(' · ') : 'Position meets piece-count limits and has both kings. Ready to analyse.';
+      el.className = 'text-[11px] ' + (errors.length ? 'text-amber-300' : 'text-emerald-300');
+      return errors;
+    }
+
+    function handleEditorSquareClick(square) {
+      const file = square.charCodeAt(0) - 97, rank = 8 - Number(square[1]);
+      const old = state.editorBoard[rank][file];
+      if (state.editorEraseMode) state.editorBoard[rank][file] = null;
+      else {
+        state.editorBoard[rank][file] = null;
+        const data = editorCounts(), chosen = state.editorSelectedPiece;
+        if (data.counts[chosen.color][chosen.type] >= data.limits[chosen.type]) {
+          state.editorBoard[rank][file] = old;
+          showToast('Piece limit reached for ' + (chosen.color === 'w' ? 'White ' : 'Black ') + chosen.type.toUpperCase() + '.', 'warn');
+          return;
+        }
+        state.editorBoard[rank][file] = { color: chosen.color, type: chosen.type };
+      }
+      renderBoard();
+      validateEditorPosition();
+    }
+
+    function editorBoardToFen() {
+      const rows = state.editorBoard.map(row => {
+        let out = '', empty = 0;
+        row.forEach(piece => {
+          if (!piece) empty++;
+          else {
+            if (empty) { out += empty; empty = 0; }
+            out += piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
+          }
+        });
+        if (empty) out += empty;
+        return out;
+      });
+      return rows.join('/') + ' ' + document.getElementById('editor-side-to-move').value + ' - - 0 1';
+    }
+
     function startBoardEditMode() {
       if (state.boardEditMode) return;
+      state.boardEditSnapshot = { fen: state.game.fen(), history: state.history.slice(), viewIndex: state.viewIndex, mode: state.mode };
+      state.boardEditMode = true;
+      state.editorBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
+      state.editorSelectedPiece = { color:'w', type:'q' };
+      state.editorEraseMode = false;
+      state.mode = 'analysis';
+      document.getElementById('mode-analysis').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer';
+      document.getElementById('mode-play').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+      document.getElementById('play-vs-options').classList.add('hidden');
+      state.selectedSquare = null; state.legalTargets = []; state.pendingPromotion = null;
+      document.getElementById('promotion-modal').classList.add('hidden');
+      document.getElementById('board-editor-panel').classList.remove('hidden');
+      buildEditorPalette();
+      setBoardEditControls(true);
+      renderBoard();
+      updateBoardMetadata();
+      validateEditorPosition();
+      showToast('Empty board editor opened. Select pieces below and place them on any square.', 'info');
+    }
+
       state.boardEditSnapshot = { fen: state.game.fen(), history: state.history.slice(), viewIndex: state.viewIndex, mode: state.mode };
       state.boardEditMode = true;
       state.mode = 'analysis';
@@ -1810,12 +1912,15 @@
 
     function commitBoardEditMode() {
       if (!state.boardEditMode) return;
-      const validation = state.game.validate_fen(state.game.fen());
-      if (!validation.valid) {
-        showToast('The edited position is invalid: ' + validation.error, 'error');
-        return;
-      }
+      const errors = validateEditorPosition();
+      if (errors.length) { showToast('Cannot analyse yet: ' + errors.join('; ') + '.', 'error'); return; }
+      const fen = editorBoardToFen();
+      const validation = new Chess().validate_fen(fen);
+      if (!validation.valid) { showToast('Position cannot be loaded: ' + validation.error, 'error'); return; }
+      try { state.game = new Chess(fen); } catch (error) { showToast('Chess engine rejected this position: ' + error.message, 'error'); return; }
       state.boardEditMode = false;
+      state.editorBoard = null;
+      document.getElementById('board-editor-panel').classList.add('hidden');
       state.boardEditSnapshot = null;
       state.history = [];
       state.viewIndex = -1;
@@ -1937,6 +2042,8 @@
       document.getElementById('btn-edit-board').addEventListener('click', startBoardEditMode);
       document.getElementById('btn-apply-board-edit').addEventListener('click', commitBoardEditMode);
       document.getElementById('btn-cancel-board-edit').addEventListener('click', cancelBoardEditMode);
+      document.getElementById('btn-editor-clear').addEventListener('click', () => { if (!state.boardEditMode) return; state.editorBoard = Array.from({length:8}, () => Array(8).fill(null)); renderBoard(); validateEditorPosition(); });
+      document.getElementById('editor-side-to-move').addEventListener('change', () => { if (state.boardEditMode) renderBoard(); });
       document.getElementById('btn-first').addEventListener('click', () => jumpToMove(-1));
       document.getElementById('btn-prev').addEventListener('click', () => jumpToMove(state.viewIndex - 1));
       document.getElementById('btn-next').addEventListener('click', () => jumpToMove(state.viewIndex + 1));
