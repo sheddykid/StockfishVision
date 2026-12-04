@@ -372,6 +372,16 @@
         </p>
       </div>
 
+      <!-- OPENING IDENTIFICATION -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Opening Identification</h3>
+          <span id="opening-eco" class="text-[11px] font-mono text-emerald-400">—</span>
+        </div>
+        <p id="opening-name" class="text-sm font-semibold text-white">Starting position</p>
+        <p id="opening-detail" class="mt-1 text-[11px] text-slate-500">Identifying opening…</p>
+      </div>
+
       <!-- MOVE HISTORY & CLASSIFICATION TABLE -->
       <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg flex flex-col">
         <div class="flex items-center justify-between mb-2.5">
@@ -775,8 +785,53 @@
     /**
      * Triggers Stockfish Top-3 analysis for the currently displayed board position
      */
+    let openingRequestId = 0;
+    let openingAbortController = null;
+
+    async function identifyOpening(fen) {
+      const requestId = ++openingRequestId;
+      if (openingAbortController) openingAbortController.abort();
+      openingAbortController = new AbortController();
+
+      const nameEl = document.getElementById('opening-name');
+      const ecoEl = document.getElementById('opening-eco');
+      const detailEl = document.getElementById('opening-detail');
+      if (!nameEl || !ecoEl || !detailEl) return;
+
+      nameEl.textContent = 'Identifying opening…';
+      ecoEl.textContent = '—';
+      detailEl.textContent = 'Checking the Lichess Masters opening database';
+
+      try {
+        const url = 'https://explorer.lichess.ovh/masters?fen=' + encodeURIComponent(fen) + '&moves=0&topGames=0';
+        const response = await fetch(url, {
+          signal: openingAbortController.signal,
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) throw new Error('Opening database unavailable');
+        const data = await response.json();
+        if (requestId !== openingRequestId) return;
+
+        if (data.opening && data.opening.name) {
+          nameEl.textContent = data.opening.name;
+          ecoEl.textContent = data.opening.eco || 'Opening';
+          detailEl.textContent = 'Identified from the Lichess Masters database';
+        } else {
+          nameEl.textContent = 'Unclassified position';
+          ecoEl.textContent = '—';
+          detailEl.textContent = 'No named opening found for this exact position';
+        }
+      } catch (error) {
+        if (error.name === 'AbortError' || requestId !== openingRequestId) return;
+        nameEl.textContent = 'Opening unavailable';
+        ecoEl.textContent = '—';
+        detailEl.textContent = 'Could not reach the opening database';
+      }
+    }
+
     async function analyzeCurrentPosition() {
       const fen = state.game.fen();
+      identifyOpening(fen);
       state.currentAnalysisFen = fen;
       state.topLines = {};
       state.currentSearchId++;
@@ -1051,7 +1106,6 @@
         return;
       }
 
-      // Draw in reverse rank order (3 -> 2 -> 1) so #1 Best Move arrow is always crisp on top
       const drawOrder = [3, 2, 1];
       let svgMarkup = '';
 
@@ -1062,31 +1116,76 @@
         const style = RANK_STYLES[rank - 1];
         const from = squareToSvgCoords(line.firstMove.from);
         const to = squareToSvgCoords(line.firstMove.to);
-
         const dx = to.x - from.x;
         const dy = to.y - from.y;
         const len = Math.hypot(dx, dy);
         if (len < 1) return;
 
+        let opacity = style.opacity;
+        if (state.hoveredLineRank !== null) opacity = state.hoveredLineRank === rank ? 1.0 : 0.2;
+
+        const piece = state.game.get(line.firstMove.from);
+        const isKnightMove = piece && piece.type === 'n';
+
+        if (isKnightMove) {
+          // Knights travel in an L-shape: use a curved, visibly bent route instead of a straight shaft.
+          const ux = dx / len;
+          const uy = dy / len;
+          const px = -uy;
+          const py = ux;
+          const startOffset = 22;
+          const headLength = style.headSize;
+          const sx = from.x + ux * startOffset;
+          const sy = from.y + uy * startOffset;
+          const ex = to.x - ux * headLength;
+          const ey = to.y - uy * headLength;
+          const bendDirection = ((rank + (from.x < to.x ? 1 : 0)) % 2 === 0) ? 1 : -1;
+          const bend = 78 * bendDirection;
+          const cx = (sx + ex) / 2 + px * bend;
+          const cy = (sy + ey) / 2 + py * bend;
+          const tx = ex - cx;
+          const ty = ey - cy;
+          const tangentLength = Math.hypot(tx, ty) || 1;
+          const tux = tx / tangentLength;
+          const tuy = ty / tangentLength;
+          const tpx = -tuy;
+          const tpy = tux;
+          const headHalf = style.headSize * 0.62;
+          const baseX = to.x - tux * headLength;
+          const baseY = to.y - tuy * headLength;
+          const headBaseLeft = `${baseX + tpx * headHalf},${baseY + tpy * headHalf}`;
+          const headBaseRight = `${baseX - tpx * headHalf},${baseY - tpy * headHalf}`;
+          const badgeT = 0.42;
+          const badgeX = (1-badgeT)*(1-badgeT)*sx + 2*(1-badgeT)*badgeT*cx + badgeT*badgeT*ex;
+          const badgeY = (1-badgeT)*(1-badgeT)*sy + 2*(1-badgeT)*badgeT*cy + badgeT*badgeT*ey;
+
+          svgMarkup += `
+            <g class="analysis-arrow-group" style="opacity: ${opacity};">
+              <path d="M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}"
+                fill="none" stroke="#0f1115" stroke-width="${style.width + 5}" stroke-linecap="round" />
+              <path d="M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}"
+                fill="none" stroke="${style.fill}" stroke-width="${style.width}" stroke-linecap="round" />
+              <polygon points="${headBaseLeft} ${to.x},${to.y} ${headBaseRight}"
+                fill="${style.fill}" stroke="#0f1115" stroke-width="2.5" stroke-linejoin="round" />
+              <circle cx="${badgeX}" cy="${badgeY}" r="13" fill="#0f1115" stroke="${style.fill}" stroke-width="2.5" />
+              <text x="${badgeX}" y="${badgeY + 4.5}" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">${rank}</text>
+            </g>
+          `;
+          return;
+        }
+
         const ux = dx / len;
         const uy = dy / len;
-
-        // Shorten start slightly from center & stop shaft at arrowhead base
         const startOffset = 18;
         const headLength = style.headSize;
         const headHalfWidth = style.headSize * 0.62;
         const halfShaft = style.width / 2;
-
         const sx = from.x + ux * startOffset;
         const sy = from.y + uy * startOffset;
         const bx = to.x - ux * headLength;
         const by = to.y - uy * headLength;
-
-        // Perpendicular vector
         const px = -uy;
         const py = ux;
-
-        // Polygon points for unified shaft + arrowhead (avoids ugly alpha overlap at join)
         const p1 = `${sx + px * halfShaft},${sy + py * halfShaft}`;
         const p2 = `${bx + px * halfShaft},${by + py * halfShaft}`;
         const p3 = `${bx + px * headHalfWidth},${by + py * headHalfWidth}`;
@@ -1094,25 +1193,13 @@
         const p5 = `${bx - px * headHalfWidth},${by - py * headHalfWidth}`;
         const p6 = `${bx - px * halfShaft},${by - py * halfShaft}`;
         const p7 = `${sx - px * halfShaft},${sy - py * halfShaft}`;
-
-        let opacity = style.opacity;
-        if (state.hoveredLineRank !== null) {
-          opacity = state.hoveredLineRank === rank ? 1.0 : 0.2;
-        }
-
-        // Badge circle near the origin/mid-shaft showing rank #1, #2, #3
         const badgeX = from.x + ux * 36;
         const badgeY = from.y + uy * 36;
 
         svgMarkup += `
           <g class="analysis-arrow-group" style="opacity: ${opacity};">
-            <polygon
-              points="${p1} ${p2} ${p3} ${p4} ${p5} ${p6} ${p7}"
-              fill="${style.fill}"
-              stroke="#0f1115"
-              stroke-width="2.5"
-              stroke-linejoin="round"
-            />
+            <polygon points="${p1} ${p2} ${p3} ${p4} ${p5} ${p6} ${p7}"
+              fill="${style.fill}" stroke="#0f1115" stroke-width="2.5" stroke-linejoin="round" />
             <circle cx="${badgeX}" cy="${badgeY}" r="13" fill="#0f1115" stroke="${style.fill}" stroke-width="2.5" />
             <text x="${badgeX}" y="${badgeY + 4.5}" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">${rank}</text>
           </g>
