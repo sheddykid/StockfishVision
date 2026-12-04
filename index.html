@@ -293,6 +293,11 @@
             <span>Flip</span>
           </button>
 
+          <!-- Dedicated legal board editor -->
+          <button id="btn-edit-board" title="Enter legal board editing mode" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold border border-sky-500/40 transition cursor-pointer"><span>Edit Board</span></button>
+          <button id="btn-apply-board-edit" title="Analyse the edited position" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold border border-emerald-400 transition cursor-pointer"><span>Analyse Position</span></button>
+          <button id="btn-cancel-board-edit" title="Discard board edits" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-rose-500/20 text-slate-300 text-xs font-medium border border-studio-border transition cursor-pointer"><span>Cancel</span></button>
+
           <!-- Reset Board -->
           <button id="btn-reset" title="Reset Starting Position" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-rose-500/20 text-slate-200 hover:text-rose-300 text-xs font-medium border border-studio-border hover:border-rose-500/40 transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -400,10 +405,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <p class="text-[10px] text-slate-500">Select any move, then edit the position and continue with a new line.</p>
-          <button id="btn-edit-from-here" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/25 transition cursor-pointer">
-            Edit from selected position
-          </button>
+          <p class="text-[10px] text-slate-500">Use Edit Board beside the chessboard to create a legal position from the current board.</p>
         </div>
         <div id="move-history-scroll" class="max-h-[210px] overflow-y-auto rounded-xl bg-studio-bg border border-studio-border divide-y divide-studio-border/50 font-mono text-xs">
           <div class="p-4 text-center text-slate-500 font-sans text-xs">
@@ -541,7 +543,9 @@
       currentSearchId: 0,
       topLines: {}, // keyed by multipv 1, 2, 3 -> { multipv, depth, scoreCp, mate, pvUci, pvSan, firstMove }
       hoveredLineRank: null,
-      lastBestEvalWhiteCp: 25 // Track prior position's best eval (from White's perspective) for move classification
+      lastBestEvalWhiteCp: 25, // Track prior position's best eval (from White's perspective) for move classification
+      boardEditMode: false,
+      boardEditSnapshot: null
     };
 
     // =========================================================================
@@ -1074,7 +1078,11 @@
     function renderTerminalAnalysis() {
       const container = document.getElementById('top3-moves-list');
       clearArrowsSvg();
-      if (state.game.in_checkmate()) {
+      if (state.boardEditMode) {
+        turnEl.textContent = (state.game.turn() === 'w' ? 'White' : 'Black') + ' to move · EDIT MODE';
+        turnEl.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300';
+        gameoverBanner.classList.add('hidden');
+      } else if (state.game.in_checkmate()) {
         const winner = state.game.turn() === 'w' ? 'Black' : 'White';
         const whiteCp = winner === 'White' ? 10000 : -10000;
         updateEvalBar(whiteCp, winner === 'White' ? 0 : -0);
@@ -1441,7 +1449,7 @@
     }
 
     function canInteractWithPiece(piece) {
-      if (state.game.game_over()) return false;
+      if (state.game.game_over() && !state.boardEditMode) return false;
       if (piece.color !== state.game.turn()) return false;
       if (state.mode === 'play' && piece.color !== state.playerColor) return false;
       return true;
@@ -1541,6 +1549,16 @@
       const moveResult = state.game.move({ from, to, promotion });
       if (!moveResult) {
         clearSelection();
+        return;
+      }
+
+      // Board editing uses the normal chess.js legal-move generator, but keeps
+      // edits separate from the recorded game until Analyse Position is pressed.
+      if (state.boardEditMode) {
+        state.selectedSquare = null;
+        state.legalTargets = [];
+        renderBoard();
+        updateBoardMetadata();
         return;
       }
 
@@ -1744,6 +1762,75 @@
       analyzeCurrentPosition();
     }
 
+    function setBoardEditControls(active) {
+      const edit = document.getElementById('btn-edit-board');
+      const apply = document.getElementById('btn-apply-board-edit');
+      const cancel = document.getElementById('btn-cancel-board-edit');
+      if (edit) edit.classList.toggle('hidden', active);
+      if (apply) { apply.classList.toggle('hidden', !active); apply.classList.toggle('flex', active); }
+      if (cancel) { cancel.classList.toggle('hidden', !active); cancel.classList.toggle('flex', active); }
+    }
+
+    function startBoardEditMode() {
+      if (state.boardEditMode) return;
+      state.boardEditSnapshot = { fen: state.game.fen(), history: state.history.slice(), viewIndex: state.viewIndex, mode: state.mode };
+      state.boardEditMode = true;
+      state.mode = 'analysis';
+      document.getElementById('mode-analysis').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer';
+      document.getElementById('mode-play').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+      document.getElementById('play-vs-options').classList.add('hidden');
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      state.pendingPromotion = null;
+      document.getElementById('promotion-modal').classList.add('hidden');
+      setBoardEditControls(true);
+      renderBoard();
+      updateBoardMetadata();
+      showToast('Edit Board is active. Move pieces with legal chess moves; turns, checks, castling, en passant and promotion rules apply.', 'info');
+    }
+
+    function cancelBoardEditMode() {
+      if (!state.boardEditMode || !state.boardEditSnapshot) return;
+      const saved = state.boardEditSnapshot;
+      state.game = new Chess(saved.fen);
+      state.history = saved.history;
+      state.viewIndex = saved.viewIndex;
+      state.mode = saved.mode;
+      state.boardEditMode = false;
+      state.boardEditSnapshot = null;
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      setBoardEditControls(false);
+      renderBoard();
+      renderMoveHistory();
+      updateBoardMetadata();
+      analyzeCurrentPosition();
+      showToast('Edits discarded. Original position restored.', 'info');
+    }
+
+    function commitBoardEditMode() {
+      if (!state.boardEditMode) return;
+      const validation = state.game.validate_fen(state.game.fen());
+      if (!validation.valid) {
+        showToast('The edited position is invalid: ' + validation.error, 'error');
+        return;
+      }
+      state.boardEditMode = false;
+      state.boardEditSnapshot = null;
+      state.history = [];
+      state.viewIndex = -1;
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      state.pendingPromotion = null;
+      state.lastBestEvalWhiteCp = 25;
+      setBoardEditControls(false);
+      renderBoard();
+      renderMoveHistory();
+      updateBoardMetadata();
+      analyzeCurrentPosition();
+      showToast('Edited position is now the new analysis starting point.', 'success');
+    }
+
     function editFromSelectedPosition() {
       if (state.viewIndex < -1 || state.viewIndex >= state.history.length) return;
 
@@ -1847,7 +1934,9 @@
     // =========================================================================
     function bindUIEvents() {
       // Navigation buttons
-      document.getElementById('btn-edit-from-here').addEventListener('click', editFromSelectedPosition);
+      document.getElementById('btn-edit-board').addEventListener('click', startBoardEditMode);
+      document.getElementById('btn-apply-board-edit').addEventListener('click', commitBoardEditMode);
+      document.getElementById('btn-cancel-board-edit').addEventListener('click', cancelBoardEditMode);
       document.getElementById('btn-first').addEventListener('click', () => jumpToMove(-1));
       document.getElementById('btn-prev').addEventListener('click', () => jumpToMove(state.viewIndex - 1));
       document.getElementById('btn-next').addEventListener('click', () => jumpToMove(state.viewIndex + 1));
