@@ -809,17 +809,6 @@
       // Update UI smoothly as lines arrive
       renderAnalysisUI(depth);
 
-      // If in "Play vs Stockfish" mode and it's the engine's turn at sufficient depth, execute its move
-      if (
-        state.mode === 'play' &&
-        state.viewIndex === state.history.length - 1 &&
-        state.game.turn() !== state.playerColor &&
-        !state.game.game_over() &&
-        multipv === 1 &&
-        depth >= Math.min(state.targetDepth, 13)
-      ) {
-        triggerEngineOpponentMove(firstMoveObj);
-      }
     }
 
     let opponentMoveTimeout = null;
@@ -898,7 +887,6 @@
           if (state.cloudAbortController === controller) state.cloudAbortController = null;
         }
       }
-      updateOpeningIdentification();
     }
 
     function parseCloudStockfishResponse(fen, data) {
