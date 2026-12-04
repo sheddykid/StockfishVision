@@ -816,6 +816,7 @@
      */
     let openingRequestId = 0;
     let openingAbortController = null;
+    let lastRecognizedOpening = null;
 
     async function identifyOpening(fen) {
       const requestId = ++openingRequestId;
@@ -842,9 +843,14 @@
         if (requestId !== openingRequestId) return;
 
         if (data.opening && data.opening.name) {
-          nameEl.textContent = data.opening.name;
-          ecoEl.textContent = data.opening.eco || 'Opening';
+          lastRecognizedOpening = { name: data.opening.name, eco: data.opening.eco || 'Opening' };
+          nameEl.textContent = lastRecognizedOpening.name;
+          ecoEl.textContent = lastRecognizedOpening.eco;
           detailEl.textContent = 'Identified from the Lichess Masters database';
+        } else if (lastRecognizedOpening) {
+          nameEl.textContent = lastRecognizedOpening.name;
+          ecoEl.textContent = lastRecognizedOpening.eco;
+          detailEl.textContent = 'Last recognised opening — retained until a new game starts';
         } else {
           nameEl.textContent = 'Unclassified position';
           ecoEl.textContent = '—';
@@ -1424,6 +1430,7 @@
     }
 
     let editorPointerDragFrom = null;
+    let editorPointerStart = null;
     let suppressEditorClick = false;
 
     function attachSquareEvents() {
@@ -1442,32 +1449,16 @@
         });
 
         if (state.boardEditMode) {
+          sqEl.style.touchAction = 'none';
           sqEl.addEventListener('pointerdown', (e) => {
             if (e.button !== undefined && e.button !== 0) return;
             const file = sq.charCodeAt(0) - 97, rank = 8 - Number(sq[1]);
             if (!state.editorBoard[rank][file]) return;
             editorPointerDragFrom = sq;
+            editorPointerStart = { x: e.clientX, y: e.clientY };
             suppressEditorClick = false;
             sqEl.classList.add('opacity-50');
             e.preventDefault();
-          });
-
-          sqEl.addEventListener('pointerup', (e) => {
-            if (!editorPointerDragFrom) return;
-            const from = editorPointerDragFrom;
-            editorPointerDragFrom = null;
-            suppressEditorClick = true;
-            const target = document.elementFromPoint(e.clientX, e.clientY);
-            const targetSquare = target && target.closest ? target.closest('.board-square') : null;
-            document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
-            if (targetSquare && targetSquare.dataset.square) {
-              moveEditorPiece(from, targetSquare.dataset.square);
-            }
-          });
-
-          sqEl.addEventListener('pointercancel', () => {
-            editorPointerDragFrom = null;
-            document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
           });
         }
 
@@ -1942,6 +1933,9 @@
       state.selectedSquare = null;
       state.legalTargets = [];
       state.pendingPromotion = null;
+      state.topLines = {};
+      clearArrowsSvg();
+      document.getElementById('arrows-svg').innerHTML = '';
       document.getElementById('promotion-modal').classList.add('hidden');
       document.getElementById('board-editor-panel').classList.remove('hidden');
       buildEditorPalette();
@@ -2075,6 +2069,7 @@
     }
 
     function loadPositionFromFenOrPgn(rawInput) {
+      lastRecognizedOpening = null;
       const text = rawInput.trim();
       if (!text) {
         showToast('Please enter a valid FEN or PGN string.', 'warn');
@@ -2150,6 +2145,30 @@
     // 8. EVENT LISTENERS & BOOTSTRAP
     // =========================================================================
     function bindUIEvents() {
+      // Use document-level pointerup: mobile browsers may capture pointer events
+      // on the source square, so a square-level pointerup misses the drop target.
+      document.addEventListener('pointerup', (e) => {
+        if (!state.boardEditMode || !editorPointerDragFrom) return;
+        const from = editorPointerDragFrom;
+        editorPointerDragFrom = null;
+        editorPointerStart = null;
+        suppressEditorClick = true;
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const targetSquare = target && target.closest ? target.closest('.board-square') : null;
+        document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
+        if (targetSquare && targetSquare.dataset.square && targetSquare.dataset.square !== from) {
+          moveEditorPiece(from, targetSquare.dataset.square);
+        } else {
+          suppressEditorClick = false;
+        }
+      });
+      document.addEventListener('pointercancel', () => {
+        editorPointerDragFrom = null;
+        editorPointerStart = null;
+        suppressEditorClick = false;
+        document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
+      });
+
       // Navigation buttons
       document.getElementById('btn-edit-board').addEventListener('click', startBoardEditMode);
       document.getElementById('btn-apply-board-edit').addEventListener('click', commitBoardEditMode);
