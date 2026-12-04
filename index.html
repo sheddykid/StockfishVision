@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StockfishVision — Stockfish 17.1 Chess Analysis</title>
+  <title>StockfishVision — Real-Time Top 3 Chess Analysis</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chess.js for full legal move validation, SAN conversion, FEN & PGN -->
@@ -136,44 +136,6 @@
       cursor: pointer;
       border: 2px solid #0f1115;
     }
-
-    /* StockfishVision redesign: restrained graphite workspace with a clear board-first hierarchy */
-    :root { color-scheme: dark; }
-    body { background: #0b1017 !important; color: #e8edf4; }
-    header { background: rgba(12,18,27,.92) !important; border-color: #263343 !important; }
-    header > div { max-width: 1560px !important; padding-top: 15px !important; padding-bottom: 15px !important; }
-    main { max-width: 1560px !important; gap: 24px !important; padding-top: 24px !important; }
-    .bg-studio-panel { background: #121b27 !important; }
-    .bg-studio-card { background: #192536 !important; }
-    .bg-studio-bg { background: #0d141e !important; }
-    .border-studio-border { border-color: #2a394b !important; }
-    .rounded-2xl { border-radius: 18px !important; }
-    aside > div { border: 1px solid #2a394b !important; box-shadow: 0 12px 32px rgba(0,0,0,.18) !important; padding: 18px !important; }
-    #board-aspect-wrapper { border: 1px solid #34475d !important; border-radius: 12px !important; box-shadow: 0 24px 70px rgba(0,0,0,.42) !important; isolation: isolate; }
-    #chessboard-grid { position: relative; z-index: 1; }
-    #arrows-svg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; z-index: 40 !important; display: block !important; overflow: visible; pointer-events: none !important; }
-    .sq-light { background: #e6e9e5 !important; }
-    .sq-dark { background: #78918a !important; }
-    .sq-light.sq-last-move { background: #d7dc83 !important; }
-    .sq-dark.sq-last-move { background: #a9b65c !important; }
-    .candidate-card { border-radius: 13px !important; padding: 15px !important; background: #172333 !important; }
-    .candidate-card:hover { transform: translateY(-1px); }
-    #top3-moves-list { gap: 10px !important; }
-    #engine-status-pill { border-radius: 999px !important; padding: 8px 13px !important; }
-    #preset-select, button, input { transition: all .16s ease; }
-    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #8ed7b1; outline-offset: 2px; }
-    #eval-bar-container { border-radius: 8px !important; }
-    #move-history-scroll { background: #0d141e !important; }
-    @media (min-width: 1024px) {
-      main { grid-template-columns: minmax(0, 1.15fr) minmax(390px, .85fr) !important; }
-      main > section { grid-column: span 1 / span 1 !important; }
-      main > aside { grid-column: span 1 / span 1 !important; position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 4px; }
-    }
-    @media (max-width: 640px) {
-      main { padding: 12px !important; gap: 14px !important; }
-      #board-aspect-wrapper { border-radius: 8px !important; }
-      aside > div { padding: 14px !important; }
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30">
@@ -191,9 +153,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-lg font-bold tracking-tight text-white">Stockfish<span class="text-emerald-400">Vision</span></h1>
-            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">TOP 3 LINES</span>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Multi-PV 3</span>
           </div>
-          <p class="text-xs text-slate-400 hidden sm:block">Deep analysis · candidate lines · move review</p>
+          <p class="text-xs text-slate-400 hidden sm:block">Real-time Grandmaster Engine & Top-3 Candidate Move Overlay</p>
         </div>
       </div>
 
@@ -262,7 +224,7 @@
           <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8"></div>
 
           <!-- Top-3 Stockfish Candidate Arrows Overlay (SVG) -->
-          <svg id="arrows-svg" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true" class="absolute inset-0 w-full h-full pointer-events-none z-40"></svg>
+          <svg id="arrows-svg" viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
 
           <!-- Promotion Choice Overlay Modal (when pawn reaches 8th/1st rank) -->
           <div id="promotion-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-xs z-30 flex items-center justify-center">
@@ -350,8 +312,8 @@
           <!-- Depth Control -->
           <div class="flex items-center gap-2">
             <label for="depth-slider" class="text-xs text-slate-400">Depth:</label>
-            <input id="depth-slider" type="range" min="8" max="14" value="10" class="w-20 sm:w-24" />
-            <span id="depth-value" class="text-xs font-mono font-bold text-emerald-400 w-5 text-right">10</span>
+            <input id="depth-slider" type="range" min="10" max="20" value="15" class="w-20 sm:w-24" />
+            <span id="depth-value" class="text-xs font-mono font-bold text-emerald-400 w-5 text-right">15</span>
           </div>
         </div>
 
@@ -387,7 +349,7 @@
             <h2 class="text-sm font-bold text-white tracking-tight">Top 3 Best Moves</h2>
           </div>
           <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
-            <span id="live-depth-badge" class="px-2 py-0.5 rounded bg-studio-card border border-studio-border">Depth 0/12</span>
+            <span id="live-depth-badge" class="px-2 py-0.5 rounded bg-studio-card border border-studio-border">Depth 0/15</span>
             <span id="live-nps-badge" class="hidden sm:inline px-2 py-0.5 rounded bg-studio-card border border-studio-border">MultiPV 3</span>
           </div>
         </div>
@@ -408,16 +370,6 @@
             <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-400 inline-block"></i>#3</span>
           </span>
         </p>
-      </div>
-
-      <!-- OPENING IDENTIFICATION -->
-      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Opening Explorer</h3>
-          <span id="opening-eco" class="text-[11px] font-mono text-emerald-400">—</span>
-        </div>
-        <div id="opening-name" class="mt-2 text-sm font-semibold text-white">Starting Position</div>
-        <div id="opening-detail" class="mt-1 text-[11px] text-slate-500">Opening name and variation will appear as moves are played.</div>
       </div>
 
       <!-- MOVE HISTORY & CLASSIFICATION TABLE -->
@@ -466,7 +418,7 @@
      * 1. Chess State Manager (chess.js wrapper + history timeline + move classification)
      * 2. Crisp Tournament SVG Chess Piece Renderer & Interactive Drag/Click Board
      * 3. SVG Overlay Engine for Top 3 Color-Coded Candidate Arrows (#1 Emerald, #2 Sky, #3 Amber)
-     * 4. Dual-Engine Stockfish Controller (Stockfish.js 17.1 WASM Web Worker MultiPV=3 + Hybrid Cloud Stockfish API Fallback)
+     * 4. Dual-Engine Stockfish Controller (Blob Web Worker Stockfish 10 MultiPV=3 + Hybrid Cloud Stockfish API Fallback)
      */
 
     // =========================================================================
@@ -549,13 +501,7 @@
       pendingPromotion: null, // { from, to }
       mode: 'analysis', // 'analysis' | 'play'
       playerColor: 'w', // 'w' | 'b' (used in 'play' mode)
-      targetDepth: 10,
-      workerSearchActive: false,
-      pendingEngineSearch: null,
-      workerSearchTimer: null,
-      cloudAbortController: null,
-      openingAbortController: null,
-      bestEvalReady: false,
+      targetDepth: 15,
 
       // History Timeline: array of { fen, san, from, to, color, evalCp, mate, classification }
       history: [],
@@ -569,8 +515,7 @@
       currentSearchId: 0,
       topLines: {}, // keyed by multipv 1, 2, 3 -> { multipv, depth, scoreCp, mate, pvUci, pvSan, firstMove }
       hoveredLineRank: null,
-      lastBestEvalWhiteCp: null, // Set only after a completed engine search
-      lastBestEvalFen: ''
+      lastBestEvalWhiteCp: 25 // Track prior position's best eval (from White's perspective) for move classification
     };
 
     // =========================================================================
@@ -698,69 +643,43 @@
 
     async function initStockfishEngine() {
       try {
-        // Stockfish.js 17.1 lite single-threaded WASM build; no COOP/COEP required.
-        const engineBase = 'https://unpkg.com/stockfish@17.1.0/src/';
-        const workerBootstrap = `
-          self.Module = self.Module || {};
-          self.Module.locateFile = function (path) {
-            return path.endsWith('.wasm')
-              ? '${engineBase}stockfish-17.1-lite-single-03e3232.wasm'
-              : '${engineBase}' + path;
-          };
-          importScripts('${engineBase}stockfish-17.1-lite-single-03e3232.js');
-        `;
-        const workerBlob = new Blob([workerBootstrap], { type: 'application/javascript' });
-        const workerUrl = URL.createObjectURL(workerBlob);
+        const stockfishUrl = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+        const response = await fetch(stockfishUrl);
+        if (!response.ok) throw new Error('CDN fetch failed');
+        const scriptText = await response.text();
+        const blob = new Blob([scriptText], { type: 'application/javascript' });
+        const workerUrl = URL.createObjectURL(blob);
         const worker = new Worker(workerUrl);
-        state.worker = worker;
+
         let uciReady = false;
         const initTimeout = setTimeout(() => {
           if (!uciReady) {
             worker.terminate();
-            state.worker = null;
             enableCloudFallback();
           }
-        }, 8000);
+        }, 4500);
 
         worker.onmessage = (event) => {
-          const line = typeof event.data === 'string' ? event.data : (event.data && typeof event.data === 'object' ? String(event.data) : '');
+          const line = typeof event.data === 'string' ? event.data : '';
           if (line === 'uciok') {
             uciReady = true;
             clearTimeout(initTimeout);
-            worker.postMessage('setoption name Threads value 1');
-            worker.postMessage('setoption name Hash value 32');
             worker.postMessage('setoption name MultiPV value 3');
             worker.postMessage('isready');
           } else if (line === 'readyok') {
-            updateEngineStatus('worker', `Stockfish 17.1 • Depth ${state.targetDepth}`);
+            state.worker = worker;
+            updateEngineStatus('worker', `Stockfish Engine • Depth ${state.targetDepth}`);
             analyzeCurrentPosition();
           } else if (line.startsWith('info ') && line.includes(' pv ')) {
-            if (state.workerSearchActive) handleUciInfoLine(line);
-          } else if (line.startsWith('bestmove')) {
-            state.workerSearchActive = false;
-            clearTimeout(state.workerSearchTimer);
-            state.workerSearchTimer = null;
-            if (state.pendingEngineSearch) {
-              const pending = state.pendingEngineSearch;
-              state.pendingEngineSearch = null;
-              startWorkerSearch(pending);
-            } else {
-              const best = state.topLines[1];
-              if (best && state.currentAnalysisFen === state.game.fen()) {
-                finalizeMoveClassification(best.whiteCp, best.whiteMate);
-                maybePlayEngineMove(best.firstMove);
-              }
-            }
+            handleUciInfoLine(line);
           }
         };
 
         worker.onerror = () => {
           clearTimeout(initTimeout);
-          worker.terminate();
-          state.worker = null;
-          state.workerSearchActive = false;
           enableCloudFallback();
         };
+
         worker.postMessage('uci');
       } catch (err) {
         enableCloudFallback();
@@ -769,39 +688,8 @@
 
     function enableCloudFallback() {
       state.worker = null;
-      updateEngineStatus('cloud', `Cloud fallback • Depth ${state.targetDepth}`);
+      updateEngineStatus('cloud', `Stockfish Cloud • Depth ${state.targetDepth}`);
       analyzeCurrentPosition();
-    }
-
-    function startWorkerSearch(job) {
-      if (!state.worker || job.searchId !== state.currentSearchId) return;
-      state.currentAnalysisFen = job.fen;
-      state.topLines = {};
-      state.workerSearchActive = true;
-      state.worker.postMessage('setoption name MultiPV value 3');
-      state.worker.postMessage(`position fen ${job.fen}`);
-      state.worker.postMessage(`go depth ${state.targetDepth}`);
-      clearTimeout(state.workerSearchTimer);
-      state.workerSearchTimer = setTimeout(() => {
-        if (!state.workerSearchActive || job.searchId !== state.currentSearchId) return;
-        state.worker.postMessage('stop');
-        // A bestmove response will finish this search; keep a hard recovery path.
-        setTimeout(() => {
-          if (state.workerSearchActive && job.searchId === state.currentSearchId) {
-            state.workerSearchActive = false;
-            const best = state.topLines[1];
-            if (best) finalizeMoveClassification(best.whiteCp, best.whiteMate);
-            if (!best) showToast('Engine search timed out. Try again or lower the depth.', 'warn');
-          }
-        }, 700);
-      }, job.timeout);
-    }
-
-    function maybePlayEngineMove(moveObj) {
-      if (!moveObj || state.mode !== 'play' ||
-          state.viewIndex !== state.history.length - 1 ||
-          state.game.turn() === state.playerColor || state.game.game_over()) return;
-      triggerEngineOpponentMove(moveObj);
     }
 
     /**
@@ -855,6 +743,22 @@
       // Update UI smoothly as lines arrive
       renderAnalysisUI(depth);
 
+      // Update move classification if this is Rank #1 and we just played a move
+      if (multipv === 1 && depth >= 10) {
+        finalizeMoveClassification(whiteCp);
+      }
+
+      // If in "Play vs Stockfish" mode and it's the engine's turn at sufficient depth, execute its move
+      if (
+        state.mode === 'play' &&
+        state.viewIndex === state.history.length - 1 &&
+        state.game.turn() !== state.playerColor &&
+        !state.game.game_over() &&
+        multipv === 1 &&
+        depth >= Math.min(state.targetDepth, 13)
+      ) {
+        triggerEngineOpponentMove(firstMoveObj);
+      }
     }
 
     let opponentMoveTimeout = null;
@@ -873,6 +777,7 @@
      */
     async function analyzeCurrentPosition() {
       const fen = state.game.fen();
+      state.currentAnalysisFen = fen;
       state.topLines = {};
       state.currentSearchId++;
       const searchId = state.currentSearchId;
@@ -881,56 +786,39 @@
         clearTimeout(opponentMoveTimeout);
         opponentMoveTimeout = null;
       }
-      if (state.cloudAbortController) {
-        state.cloudAbortController.abort();
-        state.cloudAbortController = null;
-      }
+
+      // Handle terminal positions (Checkmate / Stalemate / Draw)
       if (state.game.game_over()) {
-        state.currentAnalysisFen = fen;
         renderTerminalAnalysis();
         return;
       }
 
       document.getElementById('live-depth-badge').textContent = `Depth 0/${state.targetDepth}`;
-      document.getElementById('top3-moves-list').innerHTML =
-        '<div class="p-3.5 rounded-xl bg-studio-card/70 border border-studio-border text-xs text-slate-400">Analysing position…</div>';
 
       if (state.worker) {
-        const job = { fen, searchId, timeout: 3000 };
-        if (state.workerSearchActive) {
-          state.pendingEngineSearch = job;
-          state.worker.postMessage('stop');
-        } else {
-          startWorkerSearch(job);
-        }
+        state.worker.postMessage('stop');
+        state.worker.postMessage('setoption name MultiPV value 3');
+        state.worker.postMessage(`position fen ${fen}`);
+        state.worker.postMessage(`go depth ${state.targetDepth}`);
       } else {
-        state.currentAnalysisFen = fen;
-        const controller = new AbortController();
-        state.cloudAbortController = controller;
-        const timeout = setTimeout(() => controller.abort(), 5500);
+        // Hybrid Cloud Stockfish API Fallback (chess-api.com supports variants: 3)
         try {
           const res = await fetch('https://chess-api.com/v1', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
             body: JSON.stringify({
               fen,
               variants: 3,
-              depth: Math.min(state.targetDepth, 10)
+              depth: Math.min(state.targetDepth, 16)
             })
           });
-          if (!res.ok) throw new Error(`Cloud engine returned HTTP ${res.status}`);
-          const data = await res.json();
           if (searchId !== state.currentSearchId) return;
+          const data = await res.json();
           parseCloudStockfishResponse(fen, data);
         } catch (e) {
           if (searchId === state.currentSearchId) {
             renderFallbackHeuristicMoves(fen);
-            showToast(controller.signal.aborted ? 'Analysis timed out; showing legal fallback moves.' : 'Cloud analysis unavailable; showing legal fallback moves.', 'warn');
           }
-        } finally {
-          clearTimeout(timeout);
-          if (state.cloudAbortController === controller) state.cloudAbortController = null;
         }
       }
     }
@@ -964,8 +852,15 @@
       renderAnalysisUI(maxDepth);
 
       if (state.topLines[1]) {
-        finalizeMoveClassification(state.topLines[1].whiteCp, state.topLines[1].whiteMate);
-        maybePlayEngineMove(state.topLines[1].firstMove);
+        finalizeMoveClassification(state.topLines[1].whiteCp);
+        if (
+          state.mode === 'play' &&
+          state.viewIndex === state.history.length - 1 &&
+          state.game.turn() !== state.playerColor &&
+          !state.game.game_over()
+        ) {
+          triggerEngineOpponentMove(state.topLines[1].firstMove);
+        }
       }
     }
 
@@ -1001,20 +896,17 @@
       }
     }
 
-    function finalizeMoveClassification(currentWhiteCp, currentWhiteMate = null) {
-      if (!Number.isFinite(currentWhiteCp) || state.currentAnalysisFen !== state.game.fen()) return;
+    function finalizeMoveClassification(currentWhiteCp) {
       if (state.viewIndex >= 0 && state.history[state.viewIndex]) {
         const entry = state.history[state.viewIndex];
-        if (!entry.classified && Number.isFinite(entry.prevBestWhiteCp)) {
+        if (!entry.classified) {
           entry.classification = classifyMove(entry.prevBestWhiteCp, currentWhiteCp, entry.color);
-          entry.evalText = formatEvalText(currentWhiteCp, currentWhiteMate);
+          entry.evalText = formatEvalText(currentWhiteCp, state.topLines[1]?.whiteMate);
           entry.classified = true;
           renderMoveHistory();
         }
       }
       state.lastBestEvalWhiteCp = currentWhiteCp;
-      state.lastBestEvalFen = state.currentAnalysisFen;
-      state.bestEvalReady = true;
     }
 
     // =========================================================================
@@ -1055,7 +947,7 @@
     function renderAnalysisUI(depth) {
       document.getElementById('live-depth-badge').textContent = `Depth ${depth}/${state.targetDepth}`;
       if (state.engineType === 'worker') {
-        document.getElementById('engine-status-text').textContent = `Stockfish 17.1 • Depth ${depth}/${state.targetDepth}`;
+        document.getElementById('engine-status-text').textContent = `Stockfish Engine • Depth ${depth}/${state.targetDepth}`;
       }
 
       const bestLine = state.topLines[1];
@@ -1118,7 +1010,6 @@
 
       listEl.innerHTML = html;
       drawTop3Arrows();
-      requestAnimationFrame(drawTop3Arrows);
     }
 
     function highlightArrowRank(rank) {
@@ -1155,79 +1046,79 @@
      */
     function drawTop3Arrows() {
       const svg = document.getElementById('arrows-svg');
-      svg.setAttribute('viewBox', '0 0 800 800');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.style.visibility = 'visible';
-      svg.style.zIndex = '40';
-      svg.style.pointerEvents = 'none';
       if (!state.showArrows || state.game.game_over()) {
         svg.innerHTML = '';
         return;
       }
+
+      // Draw in reverse rank order (3 -> 2 -> 1) so #1 Best Move arrow is always crisp on top
       const drawOrder = [3, 2, 1];
       let svgMarkup = '';
+
       drawOrder.forEach((rank) => {
         const line = state.topLines[rank];
-        if (!line || !line.firstMove || !line.firstMove.from || !line.firstMove.to) return;
+        if (!line || !line.firstMove) return;
+
         const style = RANK_STYLES[rank - 1];
         const from = squareToSvgCoords(line.firstMove.from);
         const to = squareToSvgCoords(line.firstMove.to);
-        const dx = to.x - from.x, dy = to.y - from.y;
+
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
         const len = Math.hypot(dx, dy);
         if (len < 1) return;
 
-        const ux = dx / len, uy = dy / len;
-        const px = -uy, py = ux;
-        const startOffset = 22;
+        const ux = dx / len;
+        const uy = dy / len;
+
+        // Shorten start slightly from center & stop shaft at arrowhead base
+        const startOffset = 18;
         const headLength = style.headSize;
         const headHalfWidth = style.headSize * 0.62;
         const halfShaft = style.width / 2;
+
         const sx = from.x + ux * startOffset;
         const sy = from.y + uy * startOffset;
         const bx = to.x - ux * headLength;
         const by = to.y - uy * headLength;
-        const isKnight = line.firstMove.piece === 'n' ||
-          (Math.abs(dx) === 100 && Math.abs(dy) === 200) ||
-          (Math.abs(dx) === 200 && Math.abs(dy) === 100);
 
-        let shaftPath, tangentX = ux, tangentY = uy, badgeX, badgeY;
-        if (isKnight) {
-          const bend = Math.min(95, Math.max(48, len * 0.28));
-          const sign = ((rank + (dx * dy >= 0 ? 1 : 0)) % 2 === 0) ? 1 : -1;
-          const cx = (sx + to.x) / 2 + px * bend * sign;
-          const cy = (sy + to.y) / 2 + py * bend * sign;
-          shaftPath = `M ${sx} ${sy} Q ${cx} ${cy} ${bx} ${by}`;
-          const tx = bx - cx, ty = by - cy, tl = Math.hypot(tx, ty) || 1;
-          tangentX = tx / tl; tangentY = ty / tl;
-          badgeX = 0.25 * sx + 0.5 * cx + 0.25 * bx;
-          badgeY = 0.25 * sy + 0.5 * cy + 0.25 * by;
-        } else {
-          shaftPath = `M ${sx} ${sy} L ${bx} ${by}`;
-          badgeX = from.x + ux * 38;
-          badgeY = from.y + uy * 38;
+        // Perpendicular vector
+        const px = -uy;
+        const py = ux;
+
+        // Polygon points for unified shaft + arrowhead (avoids ugly alpha overlap at join)
+        const p1 = `${sx + px * halfShaft},${sy + py * halfShaft}`;
+        const p2 = `${bx + px * halfShaft},${by + py * halfShaft}`;
+        const p3 = `${bx + px * headHalfWidth},${by + py * headHalfWidth}`;
+        const p4 = `${to.x},${to.y}`;
+        const p5 = `${bx - px * headHalfWidth},${by - py * headHalfWidth}`;
+        const p6 = `${bx - px * halfShaft},${by - py * halfShaft}`;
+        const p7 = `${sx - px * halfShaft},${sy - py * halfShaft}`;
+
+        let opacity = style.opacity;
+        if (state.hoveredLineRank !== null) {
+          opacity = state.hoveredLineRank === rank ? 1.0 : 0.2;
         }
 
-        const hpx = -tangentY, hpy = tangentX;
-        const tipX = to.x - tangentX * 2, tipY = to.y - tangentY * 2;
-        const baseX = to.x - tangentX * headLength;
-        const baseY = to.y - tangentY * headLength;
-        const arrowHead = [
-          `${baseX + hpx * headHalfWidth},${baseY + hpy * headHalfWidth}`,
-          `${tipX},${tipY}`,
-          `${baseX - hpx * headHalfWidth},${baseY - hpy * headHalfWidth}`
-        ].join(' ');
-        let opacity = style.opacity;
-        if (state.hoveredLineRank !== null) opacity = state.hoveredLineRank === rank ? 1 : 0.18;
+        // Badge circle near the origin/mid-shaft showing rank #1, #2, #3
+        const badgeX = from.x + ux * 36;
+        const badgeY = from.y + uy * 36;
 
         svgMarkup += `
-          <g class="analysis-arrow-group" style="opacity:${opacity}">
-            <path d="${shaftPath}" fill="none" stroke="#0f1115" stroke-width="${style.width + 5}" stroke-linecap="round" />
-            <path d="${shaftPath}" fill="none" stroke="${style.stroke}" stroke-width="${style.width}" stroke-linecap="round" />
-            <polygon points="${arrowHead}" fill="${style.fill}" stroke="#0f1115" stroke-width="2.5" stroke-linejoin="round" />
+          <g class="analysis-arrow-group" style="opacity: ${opacity};">
+            <polygon
+              points="${p1} ${p2} ${p3} ${p4} ${p5} ${p6} ${p7}"
+              fill="${style.fill}"
+              stroke="#0f1115"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+            />
             <circle cx="${badgeX}" cy="${badgeY}" r="13" fill="#0f1115" stroke="${style.fill}" stroke-width="2.5" />
-            <text x="${badgeX}" y="${badgeY + 4.5}" text-anchor="middle" fill="#fff" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700">${rank}</text>
-          </g>`;
+            <text x="${badgeX}" y="${badgeY + 4.5}" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">${rank}</text>
+          </g>
+        `;
       });
+
       svg.innerHTML = svgMarkup;
     }
 
@@ -1297,7 +1188,6 @@
       attachSquareEvents();
       updateBoardMetadata();
       drawTop3Arrows();
-      requestAnimationFrame(drawTop3Arrows);
     }
 
     function attachSquareEvents() {
@@ -1430,7 +1320,7 @@
      * records history metadata, updates UI, and triggers Stockfish Top-3 evaluation.
      */
     function executeMove(from, to, promotion = 'q') {
-      const prevBestWhiteCp = state.lastBestEvalFen === state.game.fen() ? state.lastBestEvalWhiteCp : null;
+      const prevBestWhiteCp = state.topLines[1] ? state.topLines[1].whiteCp : state.lastBestEvalWhiteCp;
       const moverColor = state.game.turn();
 
       const moveResult = state.game.move({ from, to, promotion });
@@ -1463,63 +1353,6 @@
       renderBoard();
       renderMoveHistory();
       analyzeCurrentPosition();
-    }
-
-    const OPENING_EXPLORER_URL = 'https://explorer.lichess.ovh/masters';
-
-    async function updateOpeningIdentification() {
-      const nameEl = document.getElementById('opening-name');
-      const ecoEl = document.getElementById('opening-eco');
-      const detailEl = document.getElementById('opening-detail');
-      if (!nameEl || !ecoEl || !detailEl) return;
-      const moves = state.history.slice(0, state.viewIndex + 1);
-      const startFen = PRESET_POSITIONS.start;
-      const isInitialPosition = state.game.fen() === startFen;
-      if (!moves.length && isInitialPosition) {
-        nameEl.textContent = 'Starting Position';
-        ecoEl.textContent = '—';
-        detailEl.textContent = 'The opening will be identified as the game develops.';
-        return;
-      }
-      if (state.openingAbortController) state.openingAbortController.abort();
-      const controller = new AbortController();
-      state.openingAbortController = controller;
-      const requestFen = state.game.fen();
-      const uci = [];
-      // Rebuild UCI sequence from the visible move history.
-      const replay = new Chess();
-      for (const entry of moves) {
-        const m = replay.move(entry.san);
-        if (!m) break;
-        uci.push(m.from + m.to + (m.promotion || ''));
-      }
-      nameEl.textContent = 'Identifying opening…';
-      try {
-        const lookupParams = moves.length
-          ? `play=${encodeURIComponent(uci.join(','))}`
-          : `fen=${encodeURIComponent(requestFen)}`;
-        const url = `${OPENING_EXPLORER_URL}?${lookupParams}&variant=standard`;
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) throw new Error('Opening explorer unavailable');
-        const data = await response.json();
-        if (controller.signal.aborted || state.game.fen() !== requestFen) return;
-        if (data.opening) {
-          nameEl.textContent = data.opening.name || 'Unclassified opening';
-          ecoEl.textContent = data.opening.eco || '—';
-          detailEl.textContent = `${moves.length} half-moves • Lichess Masters opening database`;
-        } else {
-          nameEl.textContent = 'Unclassified position';
-          ecoEl.textContent = '—';
-          detailEl.textContent = 'No named master opening found for this exact move sequence yet.';
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          nameEl.textContent = 'Opening lookup unavailable';
-          detailEl.textContent = 'The chess analysis engine is still available; opening lookup needs an internet connection.';
-        }
-      } finally {
-        if (state.openingAbortController === controller) state.openingAbortController = null;
-      }
     }
 
     // =========================================================================
