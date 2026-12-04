@@ -1861,41 +1861,6 @@
 
     function startBoardEditMode() {
       if (state.boardEditMode) return;
-      state.boardEditSnapshot = { fen: state.game.fen(), history: state.history.slice(), viewIndex: state.viewIndex, mode: state.mode };
-      state.boardEditMode = true;
-      state.editorBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
-      state.editorSelectedPiece = { color:'w', type:'q' };
-      state.editorEraseMode = false;
-      state.mode = 'analysis';
-      document.getElementById('mode-analysis').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer';
-      document.getElementById('mode-play').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
-      document.getElementById('play-vs-options').classList.add('hidden');
-      state.selectedSquare = null; state.legalTargets = []; state.pendingPromotion = null;
-      document.getElementById('promotion-modal').classList.add('hidden');
-      document.getElementById('board-editor-panel').classList.remove('hidden');
-      buildEditorPalette();
-      setBoardEditControls(true);
-      renderBoard();
-      updateBoardMetadata();
-      validateEditorPosition();
-      showToast('Empty board editor opened. Select pieces below and place them on any square.', 'info');
-    }
-
-      state.boardEditSnapshot = { fen: state.game.fen(), history: state.history.slice(), viewIndex: state.viewIndex, mode: state.mode };
-      state.boardEditMode = true;
-      state.mode = 'analysis';
-      document.getElementById('mode-analysis').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer';
-      document.getElementById('mode-play').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
-      document.getElementById('play-vs-options').classList.add('hidden');
-      state.selectedSquare = null;
-      state.legalTargets = [];
-      state.pendingPromotion = null;
-      document.getElementById('promotion-modal').classList.add('hidden');
-      setBoardEditControls(true);
-      renderBoard();
-      updateBoardMetadata();
-      showToast('Edit Board is active. Move pieces with legal chess moves; turns, checks, castling, en passant and promotion rules apply.', 'info');
-    }
 
     function cancelBoardEditMode() {
       if (!state.boardEditMode || !state.boardEditSnapshot) return;
