@@ -850,7 +850,7 @@
       const detailEl = document.getElementById('mate-pattern-detail');
       if (!statusEl || !nameEl || !detailEl) return;
 
-      if (!state.game.isCheckmate()) {
+      if (!state.game.in_checkmate()) {
         statusEl.textContent = 'INACTIVE';
         statusEl.className = 'text-[10px] font-mono text-slate-500';
         nameEl.textContent = 'No checkmate yet';
