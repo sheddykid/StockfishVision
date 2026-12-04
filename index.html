@@ -1423,13 +1423,53 @@
       else drawTop3Arrows();
     }
 
+    let editorPointerDragFrom = null;
+    let suppressEditorClick = false;
+
     function attachSquareEvents() {
       const squares = document.querySelectorAll('.board-square');
       squares.forEach((sqEl) => {
         const sq = sqEl.dataset.square;
 
-        // Click / Tap handling
-        sqEl.addEventListener('click', () => state.boardEditMode ? handleEditorSquareClick(sq) : handleSquareClick(sq));
+        // Click / Tap handling and touch-friendly piece repositioning.
+        sqEl.addEventListener('click', () => {
+          if (state.boardEditMode) {
+            if (suppressEditorClick) { suppressEditorClick = false; return; }
+            handleEditorSquareClick(sq);
+          } else {
+            handleSquareClick(sq);
+          }
+        });
+
+        if (state.boardEditMode) {
+          sqEl.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            const file = sq.charCodeAt(0) - 97, rank = 8 - Number(sq[1]);
+            if (!state.editorBoard[rank][file]) return;
+            editorPointerDragFrom = sq;
+            suppressEditorClick = false;
+            sqEl.classList.add('opacity-50');
+            e.preventDefault();
+          });
+
+          sqEl.addEventListener('pointerup', (e) => {
+            if (!editorPointerDragFrom) return;
+            const from = editorPointerDragFrom;
+            editorPointerDragFrom = null;
+            suppressEditorClick = true;
+            const target = document.elementFromPoint(e.clientX, e.clientY);
+            const targetSquare = target && target.closest ? target.closest('.board-square') : null;
+            document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
+            if (targetSquare && targetSquare.dataset.square) {
+              moveEditorPiece(from, targetSquare.dataset.square);
+            }
+          });
+
+          sqEl.addEventListener('pointercancel', () => {
+            editorPointerDragFrom = null;
+            document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
+          });
+        }
 
         // Drag-and-Drop handling
         sqEl.addEventListener('dragstart', (e) => {
@@ -1828,6 +1868,26 @@
       el.textContent = errors.length ? errors.join(' · ') : 'Position meets piece-count limits and has both kings. Ready to analyse.';
       el.className = 'text-[11px] ' + (errors.length ? 'text-amber-300' : 'text-emerald-300');
       return errors;
+    }
+
+    function moveEditorPiece(fromSquare, toSquare) {
+      if (!state.boardEditMode || !fromSquare || !toSquare || fromSquare === toSquare) return false;
+      const fromFile = fromSquare.charCodeAt(0) - 97, fromRank = 8 - Number(fromSquare[1]);
+      const toFile = toSquare.charCodeAt(0) - 97, toRank = 8 - Number(toSquare[1]);
+      const piece = state.editorBoard[fromRank][fromFile];
+      if (!piece) return false;
+      if (piece.type === 'p' && (toRank === 0 || toRank === 7)) {
+        showToast('Pawns cannot be moved to the first or eighth rank.', 'warn');
+        return false;
+      }
+      // Moving an existing piece preserves its colour/type and does not
+      // consume another piece from the editor's piece allowance.
+      state.editorBoard[fromRank][fromFile] = null;
+      state.editorBoard[toRank][toFile] = piece;
+      state.selectedSquare = null;
+      renderBoard();
+      validateEditorPosition();
+      return true;
     }
 
     function handleEditorSquareClick(square) {
