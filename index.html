@@ -531,7 +531,8 @@
       currentSearchId: 0,
       topLines: {}, // keyed by multipv 1, 2, 3 -> { multipv, depth, scoreCp, mate, pvUci, pvSan, firstMove }
       hoveredLineRank: null,
-      lastBestEvalWhiteCp: null // Set only after a completed engine search
+      lastBestEvalWhiteCp: null, // Set only after a completed engine search
+      lastBestEvalFen: ''
     };
 
     // =========================================================================
@@ -967,6 +968,7 @@
         }
       }
       state.lastBestEvalWhiteCp = currentWhiteCp;
+      state.lastBestEvalFen = state.currentAnalysisFen;
       state.bestEvalReady = true;
     }
 
@@ -1376,7 +1378,7 @@
      * records history metadata, updates UI, and triggers Stockfish Top-3 evaluation.
      */
     function executeMove(from, to, promotion = 'q') {
-      const prevBestWhiteCp = state.lastBestEvalWhiteCp;
+      const prevBestWhiteCp = state.lastBestEvalFen === state.game.fen() ? state.lastBestEvalWhiteCp : null;
       const moverColor = state.game.turn();
 
       const moveResult = state.game.move({ from, to, promotion });
