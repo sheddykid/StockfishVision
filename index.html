@@ -1940,6 +1940,17 @@
     function editFromSelectedPosition() {
       if (state.viewIndex < -1 || state.viewIndex >= state.history.length) return;
 
+      // A checkmated position is terminal, even if the FEN says the other
+      // side is next to move. Do not offer a continuation from this position.
+      if (state.game.in_checkmate()) {
+        const winner = state.game.turn() === 'w' ? 'Black' : 'White';
+        showToast(
+          '⚠️ This position is already checkmate — ' + winner + ' has won. You cannot continue from a checkmated position. Go back to a move before checkmate, or use Edit Board to change the position.',
+          'warn'
+        );
+        return;
+      }
+
       const removed = state.history.length - (state.viewIndex + 1);
       state.history = state.history.slice(0, state.viewIndex + 1);
 
