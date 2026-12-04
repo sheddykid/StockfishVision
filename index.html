@@ -382,6 +382,16 @@
         <p id="opening-detail" class="mt-1 text-[11px] text-slate-500">Identifying opening…</p>
       </div>
 
+      <!-- CHECKMATE PATTERN IDENTIFICATION -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Checkmate Pattern</h3>
+          <span id="mate-pattern-status" class="text-[10px] font-mono text-slate-500">INACTIVE</span>
+        </div>
+        <p id="mate-pattern-name" class="text-sm font-semibold text-white">No checkmate yet</p>
+        <p id="mate-pattern-detail" class="mt-1 text-[11px] text-slate-500">Play through a game to identify the mating pattern when the game ends.</p>
+      </div>
+
       <!-- MOVE HISTORY & CLASSIFICATION TABLE -->
       <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg flex flex-col">
         <div class="flex items-center justify-between mb-2.5">
@@ -829,9 +839,83 @@
       }
     }
 
+    // =========================================================================
+    // CHECKMATE PATTERN IDENTIFICATION
+    // Uses the final board and mating move to identify common textbook patterns.
+    // Results are heuristic labels; unusual positions fall back to a generic mate.
+    // =========================================================================
+    function updateMatePattern() {
+      const statusEl = document.getElementById('mate-pattern-status');
+      const nameEl = document.getElementById('mate-pattern-name');
+      const detailEl = document.getElementById('mate-pattern-detail');
+      if (!statusEl || !nameEl || !detailEl) return;
+
+      if (!state.game.in_checkmate()) {
+        statusEl.textContent = 'INACTIVE';
+        statusEl.className = 'text-[10px] font-mono text-slate-500';
+        nameEl.textContent = 'No checkmate yet';
+        detailEl.textContent = 'This panel identifies the mating pattern after a checkmate is reached.';
+        return;
+      }
+
+      const board = state.game.board();
+      const matedColor = state.game.turn();
+      const winner = matedColor === 'w' ? 'Black' : 'White';
+      const king = matedColor === 'w' ? 'k' : 'K';
+      let kingSquare = null;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (board[r][c] && board[r][c].type === 'k' && board[r][c].color === matedColor) kingSquare = { r, c };
+      }
+
+      const last = state.history[state.viewIndex];
+      const previousFen = state.viewIndex > 0 ? state.history[state.viewIndex - 1].fen : null;
+      const previousGame = previousFen ? new Chess(previousFen) : null;
+      const matingPiece = previousGame && last ? previousGame.get(last.from) : null;
+      const pieceType = matingPiece ? matingPiece.type : '';
+      const ownPiecesAround = kingSquare ? (() => {
+        let count = 0;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const r = kingSquare.r + dr, c = kingSquare.c + dc;
+          if (r >= 0 && r < 8 && c >= 0 && c < 8 && board[r][c] && board[r][c].color === matedColor) count++;
+        }
+        return count;
+      })() : 0;
+      const kingOnBackRank = kingSquare && (kingSquare.r === 0 || kingSquare.r === 7);
+      const kingNearCorner = kingSquare && ((kingSquare.r === 0 || kingSquare.r === 7) && (kingSquare.c === 0 || kingSquare.c === 7));
+      let pattern = 'Standard checkmate';
+      let explanation = winner + ' delivered checkmate. This position does not clearly match one of the named textbook patterns.';
+
+      if (pieceType === 'n' && ownPiecesAround >= 3) {
+        pattern = 'Smothered mate';
+        explanation = 'A knight delivers the final check while the defending king is boxed in by its own pieces.';
+      } else if (pieceType === 'r' && kingOnBackRank) {
+        pattern = 'Back-rank mate';
+        explanation = 'A rook finishes the game along the back rank while the king has no safe escape square.';
+      } else if (pieceType === 'r' && kingNearCorner) {
+        pattern = 'Arabian mate (possible)';
+        explanation = 'A rook mates a king near the corner, a pattern commonly supported by a knight. Verify the supporting-piece arrangement on the board.';
+      } else if (pieceType === 'n' && kingNearCorner) {
+        pattern = 'Anastasia-style mate (possible)';
+        explanation = 'A knight gives mate near the edge of the board. The classic pattern also requires a rook to control the escape line.';
+      } else if (pieceType === 'q' && ownPiecesAround >= 2) {
+        pattern = 'Dovetail-style mate (possible)';
+        explanation = 'The queen delivers mate close to the king while its own pieces restrict escape squares.';
+      } else if (pieceType === 'b') {
+        pattern = 'Bishop checkmate';
+        explanation = 'A bishop delivers the final check. A classic Boden’s mate specifically requires two bishops attacking on crossing diagonals.';
+      }
+
+      statusEl.textContent = 'CHECKMATE';
+      statusEl.className = 'text-[10px] font-mono text-rose-300';
+      nameEl.textContent = pattern;
+      detailEl.textContent = explanation;
+    }
+
     async function analyzeCurrentPosition() {
       const fen = state.game.fen();
       identifyOpening(fen);
+      updateMatePattern();
       state.currentAnalysisFen = fen;
       state.topLines = {};
       state.currentSearchId++;
