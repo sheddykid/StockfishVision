@@ -1964,8 +1964,23 @@
       state.mode = saved.mode;
       state.boardEditMode = false;
       state.boardEditSnapshot = null;
+      state.editorBoard = null;
+      state.editorSelectedPiece = null;
+      state.editorEraseMode = false;
       state.selectedSquare = null;
       state.legalTargets = [];
+      state.pendingPromotion = null;
+
+      // Fully close and clean up the editor UI when leaving via Cancel.
+      // Previously the palette remained visible because only the action
+      // buttons were switched back to their non-edit state.
+      document.getElementById('board-editor-panel').classList.add('hidden');
+      document.getElementById('editor-piece-palette').innerHTML = '';
+      editorPointerDragFrom = null;
+      editorPointerStart = null;
+      suppressEditorClick = false;
+      document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
+
       setBoardEditControls(false);
       renderBoard();
       renderMoveHistory();
