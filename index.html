@@ -643,8 +643,12 @@
      */
     function cpToWinPercent(whiteCp, whiteMate) {
       if (whiteMate !== null && whiteMate !== undefined) {
-        return whiteMate > 0 ? 98 : 2;
+        return whiteMate > 0 ? 100 : 0;
       }
+      // Preserve decisive terminal evaluations instead of clipping them to
+      // the normal non-terminal 4–96% display range.
+      if (whiteCp >= 10000) return 100;
+      if (whiteCp <= -10000) return 0;
       const clamped = Math.max(-1000, Math.min(1000, whiteCp));
       const winProb = 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
       return Math.max(4, Math.min(96, winProb));
@@ -1100,7 +1104,9 @@
       } else if (state.game.in_checkmate()) {
         const winner = state.game.turn() === 'w' ? 'Black' : 'White';
         const whiteCp = winner === 'White' ? 10000 : -10000;
-        updateEvalBar(whiteCp, winner === 'White' ? 0 : -0);
+        // Terminal winner is already encoded by the White-perspective score.
+        // Passing mate=0 incorrectly marks the position as a Black win.
+        updateEvalBar(whiteCp, null);
         container.innerHTML = `<div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center text-xs font-semibold text-emerald-300">Checkmate — ${winner} Wins!</div>`;
       } else {
         updateEvalBar(0, null);
@@ -1258,7 +1264,10 @@
      */
     function drawTop3Arrows() {
       const svg = document.getElementById('arrows-svg');
-      if (!state.showArrows || state.game.game_over()) {
+      // Never render Stockfish overlays while the blank position editor is open.
+      // Analysis callbacks can arrive after the editor was opened, so clearing
+      // the SVG only once is not sufficient.
+      if (state.boardEditMode || !state.showArrows || state.game.game_over()) {
         svg.innerHTML = '';
         return;
       }
