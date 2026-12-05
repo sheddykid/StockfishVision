@@ -599,6 +599,7 @@
     let pendingImageFile = null;
     let pendingImagePlacement = null;
     let pendingImageConfidence = null;
+    let pendingImageOrientation = 'unknown';
     let imagePreviewUrl = null;
 
     // =========================================================================
@@ -2007,6 +2008,7 @@
       state.history = saved.history;
       state.viewIndex = saved.viewIndex;
       state.mode = saved.mode;
+      if (typeof saved.flipped === 'boolean') state.flipped = saved.flipped;
       state.boardEditMode = false;
       state.boardEditSource = null;
       state.boardEditSnapshot = null;
@@ -2164,6 +2166,7 @@
       pendingImageFile = file;
       pendingImagePlacement = null;
       pendingImageConfidence = null;
+      pendingImageOrientation = 'unknown';
       document.getElementById('btn-scan-chess-image').disabled = false;
       document.getElementById('btn-confirm-image-position').disabled = true;
       document.getElementById('image-scan-confidence').classList.add('hidden');
@@ -2172,6 +2175,27 @@
       imagePreviewUrl = URL.createObjectURL(file);
       document.getElementById('chess-image-preview').src = imagePreviewUrl;
       document.getElementById('chess-image-preview-wrap').classList.remove('hidden');
+    }
+
+    function hasReliablePawnOrientationSignal(placement) {
+      const ranks = placement.split('/');
+      const pawnRanks = { w: [], b: [] };
+      ranks.forEach((row, index) => {
+        const rank = 8 - index;
+        let fileCount = 0;
+        for (const symbol of row) {
+          if (/^[1-8]$/.test(symbol)) fileCount += Number(symbol);
+          else {
+            if (symbol === 'P') pawnRanks.w.push(rank);
+            if (symbol === 'p') pawnRanks.b.push(rank);
+            fileCount += 1;
+          }
+        }
+        if (fileCount !== 8) return;
+      });
+      if (!pawnRanks.w.length || !pawnRanks.b.length) return false;
+      const mean = list => list.reduce((sum, rank) => sum + rank, 0) / list.length;
+      return Math.abs(mean(pawnRanks.w) - mean(pawnRanks.b)) > 0.01;
     }
 
     async function scanPositionImage() {
@@ -2205,16 +2229,20 @@
         const resolved = positionImageModule.resolveOrientation(result.placement);
         pendingImagePlacement = resolved.placement;
         pendingImageConfidence = result;
+        pendingImageOrientation = hasReliablePawnOrientationSignal(result.placement) ? resolved.orientation : 'unknown';
         const percent = Math.round(result.meanConfidence * 100);
         const minPercent = Math.round(result.minConfidence * 100);
         confidence.classList.remove('hidden');
-        confidence.textContent = result.reliable
-          ? 'Recognition confidence: ' + percent + '% average; ' + minPercent + '% lowest square confidence. The position will open in the editor for a final visual check.'
-          : 'Low-confidence scan: ' + percent + '% average; ' + minPercent + '% lowest square confidence. Review every detected piece in the editor. Do not analyse until you have corrected the board.';
+        const orientationMessage = pendingImageOrientation === 'unknown'
+          ? ' Board viewpoint is ambiguous (not enough pawn-direction information); check the orientation manually in the editor.'
+          : (pendingImageOrientation === 'black' ? ' Black-side viewpoint detected; the board will open flipped.' : ' White-side viewpoint detected; the board will open with White at the bottom.');
+        confidence.textContent = (result.reliable
+          ? 'Recognition confidence: ' + percent + '% average; ' + minPercent + '% lowest square confidence.'
+          : 'Low-confidence scan: ' + percent + '% average; ' + minPercent + '% lowest square confidence.') + orientationMessage + ' Review every piece in the editor before analysis.';
         confidence.className = result.reliable
           ? 'text-xs rounded-lg p-2.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
           : 'text-xs rounded-lg p-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-300';
-        status.textContent = 'Chessboard detected. Next, load it into the editor to review and correct the pieces before analysis.';
+        status.textContent = 'Chessboard detected. Orientation: ' + (pendingImageOrientation === 'unknown' ? 'uncertain' : pendingImageOrientation === 'black' ? 'Black viewpoint' : 'White viewpoint') + '. Load it into the editor to review the board before analysis.';
         confirmButton.disabled = false;
       } catch (error) {
         console.error('Chess image recognition failed:', error);
@@ -2247,7 +2275,8 @@
         fen: state.game.fen(),
         history: state.history.slice(),
         viewIndex: state.viewIndex,
-        mode: state.mode
+        mode: state.mode,
+        flipped: state.flipped
       };
 
       const placement = fen.split(' ')[0];
@@ -2286,6 +2315,7 @@
       state.pendingPromotion = null;
       state.boardEditMode = true;
       state.boardEditSource = 'image';
+      if (pendingImageOrientation !== 'unknown') state.flipped = pendingImageOrientation === 'black';
       state.editorSelectedPiece = { color: 'w', type: 'q' };
       state.editorEraseMode = false;
       state.mode = 'analysis';
@@ -2296,7 +2326,7 @@
       document.getElementById('play-vs-options').classList.add('hidden');
       document.getElementById('board-editor-panel').classList.remove('hidden');
       document.getElementById('board-editor-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      document.getElementById('image-scan-status').textContent = 'Position loaded into the editor. Remove or replace any incorrect pieces, then click Analyse Position.';
+      document.getElementById('image-scan-status').textContent = 'Position loaded into the editor. ' + (pendingImageOrientation === 'unknown' ? 'Orientation could not be confirmed; use Flip Board if the viewpoint is reversed. ' : (pendingImageOrientation === 'black' ? 'Black-side orientation detected and applied. ' : 'White-side orientation detected and applied. ')) + 'Correct any pieces, then click Analyse Position.';
       setBoardEditControls(true);
       buildEditorPalette();
       closePositionImageModal();
@@ -2314,6 +2344,7 @@
       pendingImageFile = null;
       pendingImagePlacement = null;
       pendingImageConfidence = null;
+      pendingImageOrientation = 'unknown';
     }
 
     function loadPositionFromFenOrPgn(rawInput) {
