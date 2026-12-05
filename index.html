@@ -183,6 +183,41 @@
   <!-- Toast / Non-Blocking Notification Banner -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <div id="position-image-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="min-h-full flex items-center justify-center">
+      <section class="w-full max-w-xl bg-studio-panel border border-studio-border rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div><h2 class="text-base font-bold text-white">Import Position from Image</h2><p class="text-xs text-slate-400 mt-1">Upload a chess screenshot or a flat 2D chess diagram. Recognition runs locally in your browser.</p></div>
+          <button id="btn-close-image-import" class="px-2.5 py-1.5 rounded-lg bg-studio-card border border-studio-border text-slate-300 text-xs">Close</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-choose-chess-image" class="px-3 py-2.5 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-slate-200 text-xs font-semibold">Choose Screenshot</button>
+          <button id="btn-camera-chess-image" class="px-3 py-2.5 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-slate-200 text-xs font-semibold">Take Photo</button>
+        </div>
+        <input id="chess-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" class="hidden" />
+        <input id="chess-image-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+        <div id="chess-image-preview-wrap" class="hidden rounded-xl border border-studio-border bg-studio-bg p-2">
+          <img id="chess-image-preview" alt="Selected chess position" class="max-h-64 w-full object-contain rounded-lg" />
+        </div>
+        <div class="rounded-xl bg-studio-bg border border-studio-border p-3 space-y-2">
+          <label for="image-side-to-move" class="block text-xs font-semibold text-slate-300">Who plays next?</label>
+          <select id="image-side-to-move" class="w-full bg-studio-card border border-studio-border rounded-lg px-3 py-2 text-sm text-white">
+            <option value="w">White to move</option>
+            <option value="b">Black to move</option>
+          </select>
+          <p class="text-[10px] text-slate-500">A screenshot does not reliably contain turn information. Choose the correct side before importing.</p>
+        </div>
+        <div id="image-scan-status" class="text-xs text-slate-400" aria-live="polite">Choose an image to begin.</div>
+        <div id="image-scan-confidence" class="hidden text-xs rounded-lg p-2.5 bg-studio-card border border-studio-border"></div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button id="btn-scan-chess-image" disabled class="flex-1 px-3 py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold">Scan Image</button>
+          <button id="btn-confirm-image-position" disabled class="flex-1 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-bold">Confirm &amp; Analyse</button>
+        </div>
+        <p class="text-[10px] text-slate-500">Best results come from straight, 2D screenshots (including Chess.com and Lichess). Angled photographs of physical boards and unusual 3D piece sets may not scan correctly. You can correct detected pieces afterward using Edit Board.</p>
+      </section>
+    </div>
+  </div>
+
   <!-- Main Workspace -->
   <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
@@ -300,6 +335,7 @@
           </button>
 
           <!-- Dedicated legal board editor -->
+          <button id="btn-import-image" title="Recognise a chess position from a screenshot" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 text-xs font-semibold border border-violet-500/40 transition cursor-pointer"><span>Import Image</span></button>
           <button id="btn-edit-board" title="Enter legal board editing mode" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold border border-sky-500/40 transition cursor-pointer"><span>Edit Board</span></button>
           <button id="btn-apply-board-edit" title="Analyse the edited position" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold border border-emerald-400 transition cursor-pointer"><span>Analyse Position</span></button>
           <button id="btn-cancel-board-edit" title="Discard board edits" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-rose-500/20 text-slate-300 text-xs font-medium border border-studio-border transition cursor-pointer"><span>Cancel</span></button>
@@ -556,6 +592,13 @@
       editorSelectedPiece: { color: 'w', type: 'q' },
       editorEraseMode: false
     };
+
+    let positionImageRecognizer = null;
+    let positionImageModule = null;
+    let pendingImageFile = null;
+    let pendingImagePlacement = null;
+    let pendingImageConfidence = null;
+    let imagePreviewUrl = null;
 
     // =========================================================================
     // 3. UTILITY FUNCTIONS (Toast, SAN Conversion, Eval Formatting)
@@ -2092,6 +2135,138 @@
       );
     }
 
+    function openPositionImageModal() {
+      const modal = document.getElementById('position-image-modal');
+      modal.classList.remove('hidden');
+      document.getElementById('image-scan-status').textContent = 'Choose a chess screenshot or take a photo.';
+      document.getElementById('image-side-to-move').value = 'w';
+    }
+
+    function closePositionImageModal() {
+      document.getElementById('position-image-modal').classList.add('hidden');
+    }
+
+    function selectPositionImage(file) {
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Please choose a valid image file.', 'warn');
+        return;
+      }
+      pendingImageFile = file;
+      pendingImagePlacement = null;
+      pendingImageConfidence = null;
+      document.getElementById('btn-scan-chess-image').disabled = false;
+      document.getElementById('btn-confirm-image-position').disabled = true;
+      document.getElementById('image-scan-confidence').classList.add('hidden');
+      document.getElementById('image-scan-status').textContent = 'Image selected. Scan it to detect the chessboard and pieces.';
+      if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+      imagePreviewUrl = URL.createObjectURL(file);
+      document.getElementById('chess-image-preview').src = imagePreviewUrl;
+      document.getElementById('chess-image-preview-wrap').classList.remove('hidden');
+    }
+
+    async function scanPositionImage() {
+      if (!pendingImageFile) {
+        showToast('Choose a chess image first.', 'warn');
+        return;
+      }
+      const scanButton = document.getElementById('btn-scan-chess-image');
+      const confirmButton = document.getElementById('btn-confirm-image-position');
+      const status = document.getElementById('image-scan-status');
+      const confidence = document.getElementById('image-scan-confidence');
+      scanButton.disabled = true;
+      confirmButton.disabled = true;
+      confidence.classList.add('hidden');
+      status.textContent = 'Loading the in-browser recognition model… The first scan may take a little longer.';
+      try {
+        if (!positionImageModule) {
+          positionImageModule = await import('https://esm.sh/@scoriiu/fenshot@0.1.6?bundle');
+        }
+        if (!positionImageRecognizer) {
+          positionImageRecognizer = positionImageModule.createRecognizer({
+            modelUrl: 'https://cdn.jsdelivr.net/npm/@scoriiu/fenshot@0.1.6/model/chess-tiles-v2.onnx',
+            wasmPaths: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/'
+          });
+        }
+        status.textContent = 'Scanning the image for a chessboard and classifying its 64 squares…';
+        const result = await positionImageRecognizer.recognize(pendingImageFile);
+        if (!result) {
+          throw new Error('No chessboard was detected. Use a clear screenshot showing the complete board.');
+        }
+        const resolved = positionImageModule.resolveOrientation(result.placement);
+        pendingImagePlacement = resolved.placement;
+        pendingImageConfidence = result;
+        const percent = Math.round(result.meanConfidence * 100);
+        confidence.classList.remove('hidden');
+        confidence.textContent = result.reliable
+          ? 'Recognition confidence: ' + percent + '%. The board is ready to import.'
+          : 'Recognition confidence: ' + percent + '%. Some squares are uncertain. Import only if you are prepared to review and correct the board.';
+        confidence.className = result.reliable
+          ? 'text-xs rounded-lg p-2.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
+          : 'text-xs rounded-lg p-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-300';
+        status.textContent = 'Chessboard detected. Select who plays next, then confirm the position.';
+        confirmButton.disabled = false;
+      } catch (error) {
+        console.error('Chess image recognition failed:', error);
+        status.textContent = error && error.message ? error.message : 'Image recognition failed. Try another screenshot.';
+        showToast('Could not recognise this chess image. See the import panel for details.', 'error');
+      } finally {
+        scanButton.disabled = !pendingImageFile;
+      }
+    }
+
+    function confirmImportedImagePosition() {
+      if (!pendingImagePlacement || !positionImageModule) {
+        showToast('Scan a chess image before confirming.', 'warn');
+        return;
+      }
+      const turn = document.getElementById('image-side-to-move').value;
+      let fen;
+      try {
+        fen = positionImageModule.placementToFen(pendingImagePlacement, turn);
+        const test = new Chess();
+        const validation = test.validate_fen(fen);
+        if (!validation.valid) throw new Error(validation.error || 'The detected position is not a valid FEN.');
+        state.game = new Chess(fen);
+      } catch (error) {
+        showToast('The detected position could not be loaded: ' + (error.message || 'Invalid position.'), 'error');
+        return;
+      }
+
+      state.history = [];
+      state.viewIndex = -1;
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      state.pendingPromotion = null;
+      state.boardEditMode = false;
+      state.boardEditSnapshot = null;
+      state.editorBoard = null;
+      state.mode = 'analysis';
+      document.getElementById('mode-analysis').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer';
+      document.getElementById('mode-play').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+      document.getElementById('play-vs-options').classList.add('hidden');
+      document.getElementById('board-editor-panel').classList.add('hidden');
+      setBoardEditControls(false);
+      closePositionImageModal();
+      renderBoard();
+      renderMoveHistory();
+      updateBoardMetadata();
+      analyzeCurrentPosition();
+
+      const isMate = state.game.in_checkmate();
+      if (isMate) {
+        const winner = state.game.turn() === 'w' ? 'Black' : 'White';
+        showToast('Checkmate detected. ' + winner + ' wins.', 'success');
+      } else if (pendingImageConfidence && !pendingImageConfidence.reliable) {
+        showToast('Position imported with uncertain squares. Review the board and use Edit Board to correct any mistakes.', 'warn');
+      } else {
+        showToast('Position imported from image. Stockfish analysis started.', 'success');
+      }
+      pendingImageFile = null;
+      pendingImagePlacement = null;
+      pendingImageConfidence = null;
+    }
+
     function loadPositionFromFenOrPgn(rawInput) {
       lastRecognizedOpening = null;
       const text = rawInput.trim();
@@ -2191,6 +2366,19 @@
         editorPointerStart = null;
         suppressEditorClick = false;
         document.querySelectorAll('.board-square.opacity-50').forEach(el => el.classList.remove('opacity-50'));
+      });
+
+      // Screenshot/photo position import. Recognition runs entirely in the browser.
+      document.getElementById('btn-import-image').addEventListener('click', openPositionImageModal);
+      document.getElementById('btn-close-image-import').addEventListener('click', closePositionImageModal);
+      document.getElementById('btn-choose-chess-image').addEventListener('click', () => document.getElementById('chess-image-file').click());
+      document.getElementById('btn-camera-chess-image').addEventListener('click', () => document.getElementById('chess-image-camera').click());
+      document.getElementById('chess-image-file').addEventListener('change', (e) => selectPositionImage(e.target.files && e.target.files[0]));
+      document.getElementById('chess-image-camera').addEventListener('change', (e) => selectPositionImage(e.target.files && e.target.files[0]));
+      document.getElementById('btn-scan-chess-image').addEventListener('click', scanPositionImage);
+      document.getElementById('btn-confirm-image-position').addEventListener('click', confirmImportedImagePosition);
+      document.getElementById('position-image-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'position-image-modal') closePositionImageModal();
       });
 
       // Navigation buttons
