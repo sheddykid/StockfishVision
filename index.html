@@ -211,9 +211,9 @@
         <div id="image-scan-confidence" class="hidden text-xs rounded-lg p-2.5 bg-studio-card border border-studio-border"></div>
         <div class="flex flex-col sm:flex-row gap-2">
           <button id="btn-scan-chess-image" disabled class="flex-1 px-3 py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold">Scan Image</button>
-          <button id="btn-confirm-image-position" disabled class="flex-1 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-bold">Confirm &amp; Analyse</button>
+          <button id="btn-confirm-image-position" disabled class="flex-1 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-bold">Load into Editor</button>
         </div>
-        <p class="text-[10px] text-slate-500">Best results come from straight, 2D screenshots (including Chess.com and Lichess). Angled photographs of physical boards and unusual 3D piece sets may not scan correctly. You can correct detected pieces afterward using Edit Board.</p>
+        <p class="text-[10px] text-slate-500">Best results come from straight, 2D screenshots (including Chess.com and Lichess). Angled photographs and unusual 3D piece sets may not scan correctly. Every imported position opens in the editor first so you can remove or replace incorrectly detected pieces before analysis.</p>
       </section>
     </div>
   </div>
@@ -283,7 +283,7 @@
       </div>
 
       <section id="board-editor-panel" class="hidden w-full max-w-[640px] mt-3 bg-studio-panel border border-sky-500/40 rounded-2xl p-3 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Position Builder</h3><p class="text-[10px] text-slate-400 mt-1">Choose a piece, then tap any square to place it. The board starts empty.</p></div><label class="text-[11px] text-slate-300 flex items-center gap-2">Side to move <select id="editor-side-to-move" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1"><option value="w">White</option><option value="b">Black</option></select></label></div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Position Builder</h3><p class="text-[10px] text-slate-400 mt-1">Choose a piece to place or select Erase to remove a piece. Imported positions are loaded here so you can correct them before analysis.</p></div><label class="text-[11px] text-slate-300 flex items-center gap-2">Side to move <select id="editor-side-to-move" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1"><option value="w">White</option><option value="b">Black</option></select></label></div>
         <div id="editor-piece-palette" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
         <div class="flex flex-wrap items-center justify-between gap-2"><p id="editor-validation" class="text-[11px] text-amber-300">Place exactly one king for each side. Promoted pieces are allowed; pawns cannot be placed on the first or eighth rank.</p><button id="btn-editor-clear" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-semibold">Clear board</button></div>
       </section>
@@ -590,7 +590,8 @@
       boardEditSnapshot: null,
       editorBoard: null,
       editorSelectedPiece: { color: 'w', type: 'q' },
-      editorEraseMode: false
+      editorEraseMode: false,
+      boardEditSource: null
     };
 
     let positionImageRecognizer = null;
@@ -1975,6 +1976,7 @@
       if (state.boardEditMode) return;
       state.boardEditSnapshot = { fen: state.game.fen(), history: state.history.slice(), viewIndex: state.viewIndex, mode: state.mode };
       state.boardEditMode = true;
+      state.boardEditSource = 'manual';
       state.editorBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
       state.editorSelectedPiece = { color: 'w', type: 'q' };
       state.editorEraseMode = false;
@@ -2006,6 +2008,7 @@
       state.viewIndex = saved.viewIndex;
       state.mode = saved.mode;
       state.boardEditMode = false;
+      state.boardEditSource = null;
       state.boardEditSnapshot = null;
       state.editorBoard = null;
       state.editorSelectedPiece = null;
@@ -2038,29 +2041,35 @@
       if (errors.length) { showToast('Cannot analyse yet: ' + errors.join('; ') + '.', 'error'); return; }
       const fen = editorBoardToFen();
 
-      // Reject a board that is already checkmate for either colour, even if
-      // the selected side-to-move field is the opposite colour.
-      try {
-        const candidateGame = new Chess(fen);
-        const matedSide = getCheckmatedSideRegardlessOfTurn(candidateGame);
-        if (matedSide) {
-          const mated = matedSide === 'w' ? 'White' : 'Black';
-          const winner = matedSide === 'w' ? 'Black' : 'White';
-          showToast(
-            '⚠️ This position is already checkmate: ' + mated + ' has no legal move and ' + winner + ' has won. Analysis cannot continue. Please edit the board and try again.',
-            'warn'
-          );
+      // Imported screenshots may legitimately depict a completed checkmate.
+      // Keep the normal manual-editor safeguard, but allow imported mate positions to be committed.
+      if (state.boardEditSource !== 'image') {
+        // Reject a board that is already checkmate for either colour, even if
+        // the selected side-to-move field is the opposite colour.
+        try {
+          const candidateGame = new Chess(fen);
+          const matedSide = getCheckmatedSideRegardlessOfTurn(candidateGame);
+          if (matedSide) {
+            const mated = matedSide === 'w' ? 'White' : 'Black';
+            const winner = matedSide === 'w' ? 'Black' : 'White';
+            showToast(
+              '⚠️ This position is already checkmate: ' + mated + ' has no legal move and ' + winner + ' has won. Analysis cannot continue. Please edit the board and try again.',
+              'warn'
+            );
+            return;
+          }
+        } catch (error) {
+          showToast('Position could not be checked for checkmate. Please review the board and try again.', 'error');
           return;
         }
-      } catch (error) {
-        showToast('Position could not be checked for checkmate. Please review the board and try again.', 'error');
-        return;
+  
       }
 
       const validation = new Chess().validate_fen(fen);
       if (!validation.valid) { showToast('Position cannot be loaded: ' + validation.error, 'error'); return; }
       try { state.game = new Chess(fen); } catch (error) { showToast('Chess engine rejected this position: ' + error.message, 'error'); return; }
       state.boardEditMode = false;
+      state.boardEditSource = null;
       state.editorBoard = null;
       document.getElementById('board-editor-panel').classList.add('hidden');
       state.boardEditSnapshot = null;
@@ -2197,14 +2206,15 @@
         pendingImagePlacement = resolved.placement;
         pendingImageConfidence = result;
         const percent = Math.round(result.meanConfidence * 100);
+        const minPercent = Math.round(result.minConfidence * 100);
         confidence.classList.remove('hidden');
         confidence.textContent = result.reliable
-          ? 'Recognition confidence: ' + percent + '%. The board is ready to import.'
-          : 'Recognition confidence: ' + percent + '%. Some squares are uncertain. Import only if you are prepared to review and correct the board.';
+          ? 'Recognition confidence: ' + percent + '% average; ' + minPercent + '% lowest square confidence. The position will open in the editor for a final visual check.'
+          : 'Low-confidence scan: ' + percent + '% average; ' + minPercent + '% lowest square confidence. Review every detected piece in the editor. Do not analyse until you have corrected the board.';
         confidence.className = result.reliable
           ? 'text-xs rounded-lg p-2.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
           : 'text-xs rounded-lg p-2.5 bg-amber-500/10 border border-amber-500/30 text-amber-300';
-        status.textContent = 'Chessboard detected. Select who plays next, then confirm the position.';
+        status.textContent = 'Chessboard detected. Next, load it into the editor to review and correct the pieces before analysis.';
         confirmButton.disabled = false;
       } catch (error) {
         console.error('Chess image recognition failed:', error);
@@ -2217,7 +2227,7 @@
 
     function confirmImportedImagePosition() {
       if (!pendingImagePlacement || !positionImageModule) {
-        showToast('Scan a chess image before confirming.', 'warn');
+        showToast('Scan a chess image before loading it into the editor.', 'warn');
         return;
       }
       const turn = document.getElementById('image-side-to-move').value;
@@ -2227,41 +2237,80 @@
         const test = new Chess();
         const validation = test.validate_fen(fen);
         if (!validation.valid) throw new Error(validation.error || 'The detected position is not a valid FEN.');
-        state.game = new Chess(fen);
       } catch (error) {
         showToast('The detected position could not be loaded: ' + (error.message || 'Invalid position.'), 'error');
         return;
       }
 
+      // Preserve the current position so Cancel can restore it.
+      state.boardEditSnapshot = {
+        fen: state.game.fen(),
+        history: state.history.slice(),
+        viewIndex: state.viewIndex,
+        mode: state.mode
+      };
+
+      const placement = fen.split(' ')[0];
+      const rows = placement.split('/');
+      if (rows.length !== 8) {
+        showToast('The recogniser returned an incomplete board. Please scan another image.', 'error');
+        state.boardEditSnapshot = null;
+        return;
+      }
+
+      // Convert the recognised FEN placement directly into the existing editor grid.
+      // This makes every detected piece individually removable or replaceable.
+      state.editorBoard = rows.map(row => {
+        const cells = [];
+        for (const symbol of row) {
+          if (/^[1-8]$/.test(symbol)) {
+            for (let i = 0; i < Number(symbol); i++) cells.push(null);
+          } else if (/^[prnbqkPRNBQK]$/.test(symbol)) {
+            cells.push({
+              color: symbol === symbol.toUpperCase() ? 'w' : 'b',
+              type: symbol.toLowerCase()
+            });
+          } else {
+            throw new Error('The recogniser returned an unknown chess piece.');
+          }
+        }
+        if (cells.length !== 8) throw new Error('The recogniser returned a row with an invalid number of squares.');
+        return cells;
+      });
+
+      state.game = new Chess(fen);
       state.history = [];
       state.viewIndex = -1;
       state.selectedSquare = null;
       state.legalTargets = [];
       state.pendingPromotion = null;
-      state.boardEditMode = false;
-      state.boardEditSnapshot = null;
-      state.editorBoard = null;
+      state.boardEditMode = true;
+      state.boardEditSource = 'image';
+      state.editorSelectedPiece = { color: 'w', type: 'q' };
+      state.editorEraseMode = false;
       state.mode = 'analysis';
+
+      document.getElementById('editor-side-to-move').value = turn;
       document.getElementById('mode-analysis').className = 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer';
       document.getElementById('mode-play').className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
       document.getElementById('play-vs-options').classList.add('hidden');
-      document.getElementById('board-editor-panel').classList.add('hidden');
-      setBoardEditControls(false);
+      document.getElementById('board-editor-panel').classList.remove('hidden');
+      document.getElementById('board-editor-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('image-scan-status').textContent = 'Position loaded into the editor. Remove or replace any incorrect pieces, then click Analyse Position.';
+      setBoardEditControls(true);
+      buildEditorPalette();
       closePositionImageModal();
       renderBoard();
       renderMoveHistory();
       updateBoardMetadata();
-      analyzeCurrentPosition();
+      validateEditorPosition();
 
-      const isMate = state.game.in_checkmate();
-      if (isMate) {
-        const winner = state.game.turn() === 'w' ? 'Black' : 'White';
-        showToast('Checkmate detected. ' + winner + ' wins.', 'success');
-      } else if (pendingImageConfidence && !pendingImageConfidence.reliable) {
-        showToast('Position imported with uncertain squares. Review the board and use Edit Board to correct any mistakes.', 'warn');
+      if (pendingImageConfidence && !pendingImageConfidence.reliable) {
+        showToast('Low-confidence scan loaded for manual correction. Use Erase or select the correct piece before analysing.', 'warn');
       } else {
-        showToast('Position imported from image. Stockfish analysis started.', 'success');
+        showToast('Position loaded into the editor. Check every piece, then click Analyse Position.', 'success');
       }
+
       pendingImageFile = null;
       pendingImagePlacement = null;
       pendingImageConfidence = null;
