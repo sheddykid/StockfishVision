@@ -2564,13 +2564,16 @@
             classified: true
           });
         });
-        state.viewIndex = state.history.length - 1;
+        // Keep the complete game in history, but begin at the initial position.
+        // The user can step through every move with the move-navigation controls.
+        state.game = new Chess();
+        state.viewIndex = -1;
         state.selectedSquare = null;
         state.legalTargets = [];
         renderBoard();
         renderMoveHistory();
         analyzeCurrentPosition();
-        showToast(`Loaded PGN (${verboseMoves.length} moves)!`, 'success');
+        showToast(`Loaded PGN (${verboseMoves.length} moves). Use Next Move to replay from the beginning.`, 'success');
         return;
       }
 
