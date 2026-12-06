@@ -1036,6 +1036,10 @@
       updateMatePattern();
       state.currentAnalysisFen = fen;
       state.topLines = {};
+      // Remove suggestions from the previous position immediately. They must
+      // never remain visible while the new side-to-move is being analysed.
+      clearArrowsSvg();
+      state.hoveredLineRank = null;
       state.currentSearchId++;
       const searchId = state.currentSearchId;
 
@@ -1336,7 +1340,9 @@
         if (state.hoveredLineRank !== null) opacity = state.hoveredLineRank === rank ? 1.0 : 0.2;
 
         const piece = state.game.get(line.firstMove.from);
-        const isKnightMove = piece && piece.type === 'n';
+        // Use the piece recorded with the analysed move first. Looking at the
+        // live board can misidentify a knight after its source square changes.
+        const isKnightMove = line.firstMove.piece === 'n' || (piece && piece.type === 'n');
 
         if (isKnightMove) {
           // Knights move in an L: travel the two-square leg first, then turn 90 degrees.
@@ -1481,6 +1487,40 @@
       updateBoardMetadata();
       if (state.boardEditMode) document.getElementById('arrows-svg').innerHTML = '';
       else drawTop3Arrows();
+    }
+
+    // Capture square centers before the board DOM is replaced, then animate
+    // the moved piece into its destination after renderBoard() rebuilds it.
+    function captureMoveAnimation(from, to, moveResult) {
+      const center = (square) => {
+        const el = document.querySelector(`.board-square[data-square="${square}"]`);
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      };
+      return [{ from: center(from), to }];
+    }
+
+    function animateMovedPieces(animations) {
+      if (!animations || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      animations.forEach(({ from, to }) => {
+        if (!from) return;
+        const square = document.querySelector(`.board-square[data-square="${to}"]`);
+        const piece = square && square.querySelector('[data-sq]');
+        if (!piece) return;
+        const rect = square.getBoundingClientRect();
+        const target = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        const dx = from.x - target.x;
+        const dy = from.y - target.y;
+        if (Math.abs(dx) + Math.abs(dy) < 1) return;
+        piece.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(0.96)` },
+            { transform: 'translate(0, 0) scale(1)' }
+          ],
+          { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      });
     }
 
     let editorPointerDragFrom = null;
@@ -1640,6 +1680,7 @@
     function executeMove(from, to, promotion = 'q') {
       const prevBestWhiteCp = state.topLines[1] ? state.topLines[1].whiteCp : state.lastBestEvalWhiteCp;
       const moverColor = state.game.turn();
+      const animationSnapshot = state.boardEditMode ? null : captureMoveAnimation(from, to, null);
 
       const moveResult = state.game.move({ from, to, promotion });
       if (!moveResult) {
@@ -1682,7 +1723,27 @@
       state.selectedSquare = null;
       state.legalTargets = [];
 
+      // Add the castling rook to the animation using its pre-move square center.
+      if (moveResult.flags && (moveResult.flags.includes('k') || moveResult.flags.includes('q'))) {
+        const rookFrom = moverColor === 'w'
+          ? (moveResult.flags.includes('k') ? 'h1' : 'a1')
+          : (moveResult.flags.includes('k') ? 'h8' : 'a8');
+        const rookTo = moverColor === 'w'
+          ? (moveResult.flags.includes('k') ? 'f1' : 'd1')
+          : (moveResult.flags.includes('k') ? 'f8' : 'd8');
+        const rookEl = document.querySelector(`.board-square[data-square="${rookFrom}"]`);
+        if (rookEl) {
+          const rect = rookEl.getBoundingClientRect();
+          animationSnapshot.push({ from: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, to: rookTo });
+        }
+      }
+
+      // Clear old arrows before drawing the moved position. New arrows appear
+      // only when Stockfish returns suggestions for this exact position.
+      state.topLines = {};
+      clearArrowsSvg();
       renderBoard();
+      animateMovedPieces(animationSnapshot);
       renderMoveHistory();
       analyzeCurrentPosition();
     }
