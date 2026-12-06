@@ -242,15 +242,15 @@
       <!-- Board + Vertical Eval Bar Container -->
       <div class="w-full max-w-[640px] flex items-stretch gap-2.5 sm:gap-3">
         <!-- Vertical Evaluation Bar -->
-        <div id="eval-bar-container" class="w-7 sm:w-8 rounded-xl overflow-hidden bg-[#1b1f27] border border-studio-border relative flex flex-col justify-between shadow-inner shrink-0" title="Stockfish Position Evaluation">
+        <div id="eval-bar-container" class="w-11 sm:w-12 rounded-xl overflow-hidden bg-[#1b1f27] border border-studio-border relative flex flex-col justify-between shadow-inner shrink-0" title="Stockfish Position Evaluation">
           <!-- Black fill background is the container; White fill rises from bottom (or top when flipped) -->
           <div id="eval-white-bar" class="w-full bg-[#f1f5f9] absolute bottom-0 left-0 right-0" style="height: 50%;"></div>
           <!-- Center 0.00 equilibrium tick -->
           <div class="w-full h-[2px] bg-emerald-500/70 absolute top-1/2 -translate-y-1/2 z-10"></div>
           <!-- Score Label Top (Black Advantage) -->
-          <span id="eval-label-top" class="relative z-10 text-[10px] font-mono font-bold text-center pt-1.5 text-slate-200 tracking-tighter"></span>
+          <span id="eval-label-top" class="relative z-10 w-full text-[11px] font-mono font-bold text-center pt-1.5 text-slate-200 tracking-tight whitespace-nowrap"></span>
           <!-- Score Label Bottom (White Advantage) -->
-          <span id="eval-label-bottom" class="relative z-10 text-[10px] font-mono font-bold text-center pb-1.5 text-slate-900 tracking-tighter">0.0</span>
+          <span id="eval-label-bottom" class="relative z-10 w-full text-[11px] font-mono font-bold text-center pb-1.5 text-slate-900 tracking-tight whitespace-nowrap">0.0</span>
         </div>
 
         <!-- Square Responsive Chessboard Wrapper -->
