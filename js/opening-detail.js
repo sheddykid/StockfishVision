@@ -28,9 +28,8 @@ function drawCurrentArrow(){
  document.querySelectorAll(".opening-move-chip").forEach(btn=>btn.classList.toggle("active",Number(btn.dataset.ply)===currentPly));
 }
 function goToPly(ply){
- $("btn-first").click();
- for(let i=0;i<=ply;i++)$("btn-next").click();
- currentPly=ply;
+ if(!window.StockfishVisionOpening?.goToPly(ply))return;
+ currentPly=window.StockfishVisionOpening.getPly();
  requestAnimationFrame(drawCurrentArrow);
 }
 document.addEventListener("DOMContentLoaded",()=>{
@@ -43,15 +42,15 @@ document.addEventListener("DOMContentLoaded",()=>{
  $("opening-move-help").textContent="These moves are selected for this opening lesson. Stockfish is not used here.";
  renderMoveList();
  const pgn='[Event "'+active.title+'"]\n[Site "StockfishVision"]\n[Result "*"]\n\n'+active.moves.map((m,i)=>i%2===0?(Math.floor(i/2)+1)+'. '+m:m).join(" ")+' *';
- $("fen-pgn-input").value=pgn;
- $("btn-load-fen-pgn").click();
+ if(!window.StockfishVisionOpening){$("opening-best-move").textContent="Board is still loading. Refresh this lesson.";return;}
+ window.StockfishVisionOpening.loadPgn(pgn);
  ["btn-first","btn-prev","btn-next","btn-last"].forEach(id=>$(id).addEventListener("click",()=>{
-  if(id==="btn-first")currentPly=-1;
-  else if(id==="btn-prev")currentPly=Math.max(-1,currentPly-1);
-  else if(id==="btn-next")currentPly=Math.min(9,currentPly+1);
-  else currentPly=9;
-  requestAnimationFrame(drawCurrentArrow);
+  requestAnimationFrame(()=>{
+   currentPly=window.StockfishVisionOpening.getPly();
+   drawCurrentArrow();
+  });
  }));
+ currentPly=window.StockfishVisionOpening.getPly();
  drawCurrentArrow();
 });
 })();
