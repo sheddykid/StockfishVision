@@ -578,6 +578,7 @@
     async function analyzeCurrentPosition() {
       if (document.body.dataset.page === 'opening-detail') { clearArrowsSvg(); return; }
       document.body.classList.toggle('endgame-engine-turn', document.body.dataset.page === 'endgame-detail' && state.game.turn() !== state.playerColor);
+      document.body.classList.toggle('play-engine-turn', document.body.dataset.page === 'play' && state.game.turn() !== state.playerColor);
       const fen = state.game.fen();
       identifyOpening(fen);
       updateMatePattern();
@@ -759,7 +760,7 @@
     }
 
     function renderAnalysisUI(depth) {
-      if (document.body.dataset.page === 'endgame-detail' && state.game.turn() !== state.playerColor) {
+      if ((document.body.dataset.page === 'endgame-detail' || document.body.dataset.page === 'play') && state.game.turn() !== state.playerColor) {
         clearArrowsSvg();
         const panel = document.getElementById('top3-analysis-panel');
         if (panel) panel.setAttribute('aria-hidden', 'true');
@@ -867,7 +868,7 @@
      * Draws clean vector arrows for Top 3 Stockfish moves (#3 at bottom, #1 on top)
      */
     function drawTop3Arrows() {
-      if (document.body.dataset.page === 'endgame-detail' && state.game.turn() !== state.playerColor) { clearArrowsSvg(); return; }
+      if ((document.body.dataset.page === 'endgame-detail' || document.body.dataset.page === 'play') && state.game.turn() !== state.playerColor) { clearArrowsSvg(); return; }
       const svg = document.getElementById('arrows-svg');
       // Never render Stockfish overlays while the blank position editor is open.
       // Analysis callbacks can arrive after the editor was opened, so clearing
