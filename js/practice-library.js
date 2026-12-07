@@ -22,12 +22,14 @@
     const practiceStartFen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const practiceItems={
       openings:[
-        {title:'Caro-Kann Defence',detail:'Learn the structure after 1.e4 c6. Begin from the standard starting position and let Stockfish guide your development, central control and defence.',fen:practiceStartFen,side:'w',kind:'opening'},
-        {title:'Sicilian Defence',detail:'Explore 1.e4 c5, an ambitious reply that fights for the centre asymmetrically. Practise piece development and king safety from move one.',fen:practiceStartFen,side:'w',kind:'opening'},
-        {title:'King’s Gambit',detail:'Study 1.e4 e5 2.f4 and the ideas behind rapid development, attacking chances and the weaknesses created by a pawn sacrifice.',fen:practiceStartFen,side:'w',kind:'opening'},
-        {title:'Queen’s Gambit',detail:'Learn 1.d4 d5 2.c4, central pressure, development and how Black can accept or decline the gambit.',fen:practiceStartFen,side:'w',kind:'opening'},
-        {title:'Ruy Lopez',detail:'Study 1.e4 e5 2.Nf3 Nc6 3.Bb5 and the strategic pressure on the e5-pawn and central squares.',fen:practiceStartFen,side:'w',kind:'opening'},
-        {title:'King’s Indian Defence',detail:'Explore Black’s flexible setup against 1.d4, kingside development and the fight for central space.',fen:practiceStartFen,side:'b',kind:'opening'}
+        {title:"King’s Pawn Opening",detail:"Begin with 1.e4 and learn the main central ideas for both sides.",slug:"kings-pawn",kind:'opening'},
+        {title:"Vienna Game",detail:"Study the Vienna move order after 1.e4 e5 2.Nc3.",slug:"vienna",kind:'opening'},
+        {title:"Caro-Kann Defence",detail:"Explore the solid 1.e4 c6 structure and the best responses for both sides.",slug:"caro-kann",kind:'opening'},
+        {title:"Sicilian Defence",detail:"Study the fighting 1.e4 c5 response and White’s best continuation.",slug:"sicilian",kind:'opening'},
+        {title:"King’s Gambit",detail:"Explore 1.e4 e5 2.f4 and the tactical ideas behind the gambit.",slug:"kings-gambit",kind:'opening'},
+        {title:"Queen’s Gambit",detail:"Study 1.d4 d5 2.c4 and the central tension it creates.",slug:"queens-gambit",kind:'opening'},
+        {title:"Ruy Lopez",detail:"Learn the Spanish opening after 1.e4 e5 2.Nf3 Nc6 3.Bb5.",slug:"ruy-lopez",kind:'opening'},
+        {title:"King’s Indian Defence",detail:"Explore Black’s kingside fianchetto setup against 1.d4.",slug:"kings-indian",kind:'opening'},
       ],
       endgames:[
         {title:'King and rook vs king',detail:'Practise coordinating your king and rook to restrict the opposing king and force checkmate.',fen:'8/8/8/8/8/4k3/8/4K2R w K - 0 1',side:'w',kind:'position'},
@@ -45,13 +47,15 @@
     function renderPracticeLibrary(){
       const host=document.getElementById('practice-library-content');
       const items=practiceItems[activePracticeCategory]||[];
+      const isOpenings=activePracticeCategory==='openings';
       host.innerHTML=items.map((item,i)=>{
         const label=item.kind==='opening'?'Opening lesson':item.kind==='game'?'Famous game example':'Endgame position';
-        const action=item.kind==='game'?'Replay game':item.kind==='opening'?'Start from initial position':'Practise against Stockfish';
+        const action=item.kind==='game'?'Replay game':item.kind==='opening'?'Open dedicated lesson':'Practise against Stockfish';
         return '<article class="sv-game-card"><span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">'+label+'</span><h3>'+item.title+'</h3><p>'+item.detail+'</p><button data-practice-index="'+i+'">'+action+'</button></article>';
       }).join('');
       host.querySelectorAll('[data-practice-index]').forEach(btn=>btn.addEventListener('click',()=>{
         const item=items[Number(btn.dataset.practiceIndex)];if(!item)return;
+        if(isOpenings&&item.slug){window.location.href='opening.html?opening='+encodeURIComponent(item.slug);return;}
         loadPositionFromFenOrPgn(item.pgn||item.fen);
         if(item.kind==='game'){document.getElementById('mode-analysis').click();}
         else{document.getElementById('mode-play').click();if(item.side==='b')document.getElementById('play-as-black').click();else document.getElementById('play-as-white').click();}
