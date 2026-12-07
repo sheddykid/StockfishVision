@@ -556,6 +556,7 @@
         <div class="flex items-center justify-between mb-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Move History & Accuracy</h3>
           <span id="move-count-badge" class="text-[11px] font-mono text-slate-400">0 plies</span>
+          <button id="btn-return-review-history" onclick="returnToReviewHistory()" class="hidden px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[10px] font-semibold">Return to reviewed game</button>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -689,6 +690,8 @@
       // History Timeline: array of { fen, san, from, to, color, evalCp, mate, classification }
       history: [],
       viewIndex: -1, // -1 means initial position before move 0, otherwise index into state.history
+      reviewHistoryBackup: null,
+      reviewResumeIndex: -1,
 
       // Engine & Top 3 Lines
       engineType: 'init', // 'worker' | 'cloud' | 'init'
@@ -1835,8 +1838,11 @@
         return;
       }
 
-      // If user was viewing an earlier move in history, truncate forward branch
-      if (state.viewIndex < state.history.length - 1) {
+      // Preserve the complete reviewed game before starting a playable variation.
+      // The original timeline can be restored at the exact position where the branch began.
+      if (state.viewIndex < state.history.length - 1 && !state.reviewHistoryBackup) {
+        state.reviewHistoryBackup = state.history.map(move => ({ ...move }));
+        state.reviewResumeIndex = state.viewIndex;
         state.history = state.history.slice(0, state.viewIndex + 1);
       }
 
@@ -1997,6 +2003,8 @@
       const container = document.getElementById('move-history-scroll');
       const countBadge = document.getElementById('move-count-badge');
       countBadge.textContent = `${state.history.length} ${state.history.length === 1 ? 'ply' : 'plies'}`;
+      const returnButton = document.getElementById('btn-return-review-history');
+      if (returnButton) returnButton.classList.toggle('hidden', !state.reviewHistoryBackup);
 
       if (state.history.length === 0) {
         container.innerHTML = `<div class="p-4 text-center text-slate-500 font-sans text-xs">Make a move on the board or select a candidate line to begin analysis.</div>`;
@@ -2044,6 +2052,17 @@
 
     function jumpToMove(index) {
       if (index < -1 || index >= state.history.length) return;
+      const previousIndex = state.viewIndex;
+      let animationSnapshot = null;
+      // Animate normal previous/next navigation, including moves in imported PGNs.
+      if (Math.abs(index - previousIndex) === 1) {
+        const transition = index > previousIndex ? state.history[index] : state.history[previousIndex];
+        if (transition) {
+          const from = index > previousIndex ? transition.from : transition.to;
+          const to = index > previousIndex ? transition.to : transition.from;
+          animationSnapshot = captureMoveAnimation(from, to, transition);
+        }
+      }
       state.viewIndex = index;
       state.selectedSquare = null;
       state.legalTargets = [];
@@ -2056,8 +2075,29 @@
       }
 
       renderBoard();
+      if (animationSnapshot) animateMovedPieces(animationSnapshot);
       renderMoveHistory();
       analyzeCurrentPosition();
+    }
+
+    function returnToReviewHistory() {
+      if (!state.reviewHistoryBackup) return;
+      state.history = state.reviewHistoryBackup;
+      state.viewIndex = Math.min(state.reviewResumeIndex, state.history.length - 1);
+      state.reviewHistoryBackup = null;
+      state.reviewResumeIndex = -1;
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      state.pendingPromotion = null;
+      state.game = state.viewIndex < 0
+        ? new Chess(PRESET_POSITIONS[document.getElementById('preset-select').value] || PRESET_POSITIONS.start)
+        : new Chess(state.history[state.viewIndex].fen);
+      state.topLines = {};
+      clearArrowsSvg();
+      renderBoard();
+      renderMoveHistory();
+      analyzeCurrentPosition();
+      showToast('Returned to the original reviewed game.', 'success');
     }
 
     function setBoardEditControls(active) {
