@@ -1482,9 +1482,27 @@
       container.scrollTop = container.scrollHeight;
     }
 
-    function jumpToMove(index) {
+    let historyJumpToken = 0;
+    function jumpToMove(index, animatedStep = false, skipAnalysis = false) {
       if (index < -1 || index >= state.history.length) return;
       const previousIndex = state.viewIndex;
+
+      // Long jumps (move-list selection, First/Last) replay every intervening
+      // ply so pieces never teleport across the board.
+      if (!animatedStep && Math.abs(index - previousIndex) > 1) {
+        const token = ++historyJumpToken;
+        const target = index;
+        (async () => {
+          while (state.viewIndex !== target) {
+            if (token !== historyJumpToken) return;
+            const next = state.viewIndex + (target > state.viewIndex ? 1 : -1);
+            jumpToMove(next, true, next !== target);
+            if (next !== target) await new Promise(resolve => setTimeout(resolve, 275));
+          }
+        })();
+        return;
+      }
+
       let animationSnapshot = null;
       // Animate normal previous/next navigation, including moves in imported PGNs.
       if (Math.abs(index - previousIndex) === 1) {
@@ -1509,7 +1527,7 @@
       renderBoard();
       if (animationSnapshot) animateMovedPieces(animationSnapshot);
       renderMoveHistory();
-      analyzeCurrentPosition();
+      if (!skipAnalysis) analyzeCurrentPosition();
     }
 
     function returnToReviewHistory() {
