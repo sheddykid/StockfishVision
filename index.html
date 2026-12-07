@@ -568,6 +568,7 @@
         </div>
       </div>
 
+      <section id="game-review-panel" class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg space-y-3"><div><h2 class="text-sm font-bold">Chess.com Game Review</h2><p class="text-xs text-slate-500">Paste or upload a completed game's PGN for a move-by-move Stockfish review.</p></div><textarea id="game-review-pgn" rows="4" class="w-full rounded-xl border px-3 py-2 text-xs font-mono" placeholder="Paste Chess.com PGN here..."></textarea><div class="flex gap-2 flex-wrap"><label class="px-3 py-2 rounded-lg border text-xs cursor-pointer">Upload PGN<input id="game-review-file" type="file" accept=".pgn,.txt" class="hidden"></label><button id="btn-run-game-review" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Review complete game</button><span id="game-review-progress" class="text-xs text-slate-500"></span></div><div id="game-review-report" class="hidden space-y-3"></div><p class="text-[10px] text-slate-500">Uses cloud Stockfish evaluations for every position. Accuracy is an approximate StockfishVision estimate, not Chess.com's official accuracy.</p></section>
       <!-- FEN / PGN IMPORT & EXPORT ACCORDION -->
       <div id="fen-pgn-panel" class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
         <div class="flex items-center justify-between mb-2.5">
@@ -2580,6 +2581,46 @@
       showToast('Invalid FEN or PGN format.', 'error');
     }
 
+    async function runFullGameReview() {
+      const button=document.getElementById('btn-run-game-review'), progress=document.getElementById('game-review-progress'), report=document.getElementById('game-review-report');
+      const raw=document.getElementById('game-review-pgn').value.trim();
+      if(!raw){showToast('Paste or upload a PGN first.','warn');return;}
+      const parsed=new Chess(); if(!parsed.load_pgn(raw)){showToast('Invalid PGN. Use the PGN exported by Chess.com.','error');return;}
+      const moves=parsed.history({verbose:true}); if(!moves.length){showToast('No moves found in this PGN.','warn');return;}
+      const headers={}; raw.split(/\r?\n/).forEach(line=>{const m=line.match(/^\[([^ ]+)\s+"(.*)"\]$/);if(m)headers[m[1]]=m[2];});
+      const positions=[new Chess()]; moves.forEach(m=>{const p=new Chess(positions[positions.length-1].fen());p.move(m);positions.push(p);});
+      button.disabled=true;button.textContent='Reviewing…';report.classList.remove('hidden');report.innerHTML='<div class="rounded-xl border p-3 text-xs">Starting engine review…</div>';
+      try {
+        const evaluations=[];
+        for(let i=0;i<positions.length;i++){
+          progress.textContent='Analysing position '+(i+1)+' of '+positions.length;
+          const res=await fetch('https://chess-api.com/v1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fen:positions[i].fen(),variants:1,depth:13})});
+          if(!res.ok)throw new Error('Analysis service HTTP '+res.status);
+          const data=await res.json();
+          const score=normalizeScoreToWhite(positions[i].fen(),typeof data.eval==='number'?Math.round(data.eval*100):null,data.mate||null);
+          let bestSan='';const uci=data.move||(data.variants&&data.variants[0]&&data.variants[0].move);
+          if(uci&&i<moves.length){const temp=new Chess(positions[i].fen());try{const b=temp.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});if(b)bestSan=b.san;}catch(e){}}
+          evaluations.push({whiteCp:score.whiteCp,whiteMate:score.whiteMate,bestSan});
+        }
+        const rows=moves.map((m,i)=>{
+          const a=evaluations[i],b=evaluations[i+1];if(a.whiteCp==null||b.whiteCp==null)return {...m,index:i,label:'Unrated',cpLoss:null,bestSan:a.bestSan};
+          const loss=Math.max(0,(m.color==='w'?a.whiteCp:-a.whiteCp)-(m.color==='w'?b.whiteCp:-b.whiteCp));
+          return {...m,index:i,label:classifyMove(a.whiteCp,b.whiteCp,m.color).label,cpLoss:loss,bestSan:a.bestSan};
+        });
+        const counts={Best:0,Excellent:0,Good:0,Inaccuracy:0,Mistake:0,Blunder:0,Unrated:0};rows.forEach(r=>counts[r.label]++);
+        const accuracy=c=>{const a=rows.filter(r=>r.color===c&&r.cpLoss!=null);return a.length?Math.round(Math.max(0,100-a.reduce((s,r)=>s+Math.min(r.cpLoss,1000),0)/a.length/20))+'%':'—';};
+        let opening='Opening not identified';const probe=new Chess();
+        for(let i=0;i<Math.min(moves.length,20);i++){probe.move(moves[i]);try{const x=await fetch('https://explorer.lichess.ovh/masters?fen='+encodeURIComponent(probe.fen())+'&moves=0&topGames=0');if(x.ok){const d=await x.json();if(d.opening&&d.opening.name){opening=d.opening.name+(d.opening.eco?' · '+d.opening.eco:'');break;}}}catch(e){}}
+        const white=headers.White||'White',black=headers.Black||'Black',result=headers.Result||'Result not recorded';
+        const critical=rows.filter(r=>['Inaccuracy','Mistake','Blunder'].includes(r.label));
+        const criticalHtml=critical.length?critical.map(r=>'<li>'+(Math.floor(r.index/2)+1)+(r.color==='b'?'…':'.')+' '+r.san+' — '+r.label+(r.bestSan?' (engine suggestion: '+r.bestSan+')':'')+'</li>').join(''):'<li>No major errors detected at this search depth.</li>';
+        const detail=rows.map(r=>'<div class="grid grid-cols-[42px_52px_1fr] gap-2 border-b py-2 text-[11px]"><span class="text-slate-500">'+(Math.floor(r.index/2)+1)+(r.color==='b'?'…':'.')+'</span><b class="font-mono">'+r.san+'</b><div><b>'+r.label+'</b><p class="text-slate-500">'+(r.bestSan&&r.bestSan!==r.san?'Engine alternative: '+r.bestSan+' · ':'')+(r.label==='Blunder'?'Large evaluation loss. Check immediate threats and hanging pieces.':r.label==='Mistake'?'Significant error. Compare the move with the engine alternative.':r.label==='Inaccuracy'?'A more precise continuation was available.':'No major evaluation loss detected at this depth.')+'</p></div></div>').join('');
+        report.innerHTML='<div class="rounded-xl border p-3 space-y-2"><b>'+white+' vs '+black+'</b><p class="text-xs text-slate-500">'+result+' · '+moves.length+' half-moves · '+(headers.Date||'Date not supplied')+'</p><p class="text-xs"><b>Opening:</b> '+opening+'</p><div class="grid grid-cols-2 gap-2 text-xs"><div class="rounded-lg bg-stone-50 p-2">White estimated accuracy<br><b>'+accuracy('w')+'</b></div><div class="rounded-lg bg-stone-50 p-2">Black estimated accuracy<br><b>'+accuracy('b')+'</b></div></div><div class="grid grid-cols-3 gap-1 text-center text-[10px]">'+['Best','Excellent','Good','Inaccuracy','Mistake','Blunder'].map(k=>'<div class="border rounded-lg p-2"><b class="block text-sm">'+counts[k]+'</b>'+k+'</div>').join('')+'</div></div><div class="rounded-xl border p-3"><b class="text-xs">Critical moments</b><ul class="text-xs mt-2 space-y-1">'+criticalHtml+'</ul></div><div class="rounded-xl border p-3"><b class="text-xs">Move-by-move review</b>'+detail+'</div><div class="rounded-xl border p-3 text-xs"><b>Learning points</b><p class="mt-1 text-slate-600">Review each critical move by checking forcing replies: checks, captures and threats. Compare candidate moves before committing. One game can reveal individual errors, but recurring weaknesses need several games to establish a pattern.</p></div>';
+        document.getElementById('fen-pgn-input').value=raw;loadPositionFromFenOrPgn(raw);progress.textContent='Complete';showToast('Game review completed.','success');
+      }catch(err){progress.textContent='Stopped';report.innerHTML='<div class="rounded-xl border border-rose-300 p-3 text-xs text-rose-700">Review failed: '+String(err.message||err)+'</div><p class="text-xs text-slate-500">Try again later; your PGN remains in the input.</p>';showToast('Game review could not finish.','error');}
+      finally{button.disabled=false;button.textContent='Review complete game';}
+    }
+
     function copyTextFallback(text, label) {
       const textarea = document.createElement('textarea');
       textarea.value = text;
@@ -2746,6 +2787,10 @@
         renderBoard();
         if (state.game.turn() !== 'b') analyzeCurrentPosition();
       });
+
+      // PGN review import and analysis
+      document.getElementById("game-review-file").addEventListener("change", async e => { const f=e.target.files&&e.target.files[0]; if(f) document.getElementById("game-review-pgn").value=await f.text(); });
+      document.getElementById("btn-run-game-review").addEventListener("click", runFullGameReview);
 
       // FEN / PGN Load & Copy
       document.getElementById('btn-load-fen-pgn').addEventListener('click', () => {
