@@ -274,7 +274,7 @@
           if (line === 'uciok') {
             uciReady = true;
             clearTimeout(initTimeout);
-            worker.postMessage('setoption name MultiPV value 3');
+            worker.postMessage('setoption name MultiPV value ' + (document.body.dataset.page === 'opening-detail' ? 1 : 3));
             worker.postMessage('isready');
           } else if (line === 'readyok') {
             state.worker = worker;
@@ -353,7 +353,7 @@
         }
       }
 
-      if (pvIndex === -1 || multipv < 1 || multipv > 3) return;
+      if (pvIndex === -1 || multipv < 1 || multipv > (document.body.dataset.page === 'opening-detail' ? 1 : 3)) return;
       const pvUci = tokens.slice(pvIndex);
       if (pvUci.length === 0) return;
 
@@ -603,7 +603,7 @@
 
       if (state.worker) {
         state.worker.postMessage('stop');
-        state.worker.postMessage('setoption name MultiPV value 3');
+        state.worker.postMessage('setoption name MultiPV value ' + (document.body.dataset.page === 'opening-detail' ? 1 : 3));
         state.worker.postMessage(`position fen ${fen}`);
         state.worker.postMessage(`go depth ${state.targetDepth}`);
       } else {
@@ -614,7 +614,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               fen,
-              variants: 3,
+              variants: document.body.dataset.page === 'opening-detail' ? 1 : 3,
               depth: Math.min(state.targetDepth, 16)
             })
           });
