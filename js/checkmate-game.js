@@ -58,7 +58,23 @@ function renderBoard(){
  $("btn-prev").disabled=ply<=startPly;$("btn-next").disabled=ply>=moves.length||!!attempt;$("btn-reveal").disabled=!attempt;$("btn-cancel-try").disabled=!attempt;
  renderMoveList();
 }
-function renderMoveList(){let html="";for(let i=0;i<moves.length;i+=2){html+='<div><span>'+(Math.floor(i/2)+1)+'.</span> <button data-ply="'+(i+1)+'" class="'+(ply===i+1?"current":"")+'">'+moves[i].san+'</button> '+(moves[i+1]?'<button data-ply="'+(i+2)+'" class="'+(ply===i+2?"current":"")+'">'+moves[i+1].san+'</button>':"")+'</div>';}$("move-list").innerHTML=html;$("move-list").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.ply);if(n<startPly)return;attempt=null;tryMode=false;ply=n;view=new Chess(positions[ply].fen());renderBoard();analyse();}));}
+let jumpAnimationToken=0;
+async function animateJumpToPly(target){
+ const token=++jumpAnimationToken;target=Math.max(startPly,Math.min(moves.length,target));
+ attempt=null;selected=null;targets=[];tryMode=false;$("btn-try").textContent="Enable attempt";
+ while(ply!==target){
+  if(token!==jumpAnimationToken)return;
+  const previous=ply,next=previous+(target>previous?1:-1),move=next>previous?moves[previous]:moves[previous-1];
+  ply=next;view=new Chess(positions[ply].fen());
+  animateBoardMove(next>previous?move.from:move.to,next>previous?move.to:move.from);
+  await new Promise(resolve=>setTimeout(resolve,275));
+ }
+ if(token!==jumpAnimationToken)return;
+ $("try-result").textContent="Try mode is off. The original game remains unchanged.";
+ $("move-score").textContent=ply===startPly?"Starting position: five full moves remain before the final mating move.":"Position after "+moves[ply-1].san+".";
+ analyse();
+}
+function renderMoveList(){let html="";for(let i=0;i<moves.length;i+=2){html+='<div><span>'+(Math.floor(i/2)+1)+'.</span> <button data-ply="'+(i+1)+'" class="'+(ply===i+1?"current":"")+'">'+moves[i].san+'</button> '+(moves[i+1]?'<button data-ply="'+(i+2)+'" class="'+(ply===i+2?"current":"")+'">'+moves[i+1].san+'</button>':"")+'</div>';}$("move-list").innerHTML=html;$("move-list").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.ply);if(n<startPly)return;animateJumpToPly(n);}));}
 function onSquare(sq){if(!tryMode||attempt||ply>=moves.length)return;const piece=view.get(sq);if(!selected){if(piece&&piece.color===view.turn()){selected=sq;targets=view.moves({square:sq,verbose:true}).map(m=>m.to);renderBoard();}return;}
  let move=null;try{move=view.move({from:selected,to:sq,promotion:"q"});}catch(e){}if(!move&&piece&&piece.color===view.turn()){selected=sq;targets=view.moves({square:sq,verbose:true}).map(m=>m.to);renderBoard();return;}if(move){attempt={san:move.san,fen:view.fen(),move};selected=null;targets=[];$("try-result").textContent="Your move: "+move.san+". Stockfish is evaluating your position. Reveal the historical move when ready.";$("replay-status").textContent="Attempt recorded. The original historical line has not been changed.";animateBoardMove(move.from,move.to);analyse();}else{selected=null;targets=[];renderBoard();}}
 function setPosition(n){const next=Math.max(startPly,Math.min(moves.length,n)),previous=ply;attempt=null;selected=null;targets=[];tryMode=false;$("btn-try").textContent="Enable attempt";$("try-result").textContent="Try mode is off. The original game remains unchanged.";const transition=Math.abs(next-previous)===1?(next>previous?moves[previous]:moves[previous-1]):null;ply=next;view=new Chess(positions[ply].fen());$("move-score").textContent=ply===startPly?"Starting position: five full moves remain before the final mating move.": "Position after "+moves[ply-1].san+".";if(transition)animateBoardMove(next>previous?transition.from:transition.to,next>previous?transition.to:transition.from);else renderBoard();analyse();}
