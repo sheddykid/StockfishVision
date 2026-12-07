@@ -1244,8 +1244,23 @@
         return;
       }
 
-      // Preserve the complete reviewed game before starting a playable variation.
-      // The original timeline can be restored at the exact position where the branch began.
+      // In Game Review, board moves are temporary analysis variations.
+      // Keep the imported PGN timeline untouched so Previous/Next can always
+      // return to and continue through the original game.
+      if (document.body.dataset.page === 'review' && gameReviewRows.length) {
+        state.selectedSquare = null;
+        state.legalTargets = [];
+        state.pendingPromotion = null;
+        state.topLines = {};
+        clearArrowsSvg();
+        renderBoard();
+        animateMovedPieces(animationSnapshot);
+        analyzeCurrentPosition();
+        return;
+      }
+
+      // Preserve the complete reviewed game before starting a playable variation
+      // on the general analysis page.
       if (state.history.length > 0 && !state.reviewHistoryBackup) {
         state.reviewHistoryBackup = state.history.map(move => ({ ...move }));
         state.reviewResumeIndex = state.viewIndex;
