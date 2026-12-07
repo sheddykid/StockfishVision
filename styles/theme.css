@@ -242,3 +242,5 @@ body[data-page="endgame-detail"] #opening-eco,
 body[data-page="endgame-detail"] #opening-detail{display:none!important}
 body[data-page="endgame-detail"] #opening-name{ }
 body[data-page="endgame-detail"] #btn-return-review-history{display:none!important}
+
+body[data-page="endgame-detail"] #main-workspace aside>div:has(#opening-name){display:none!important}
