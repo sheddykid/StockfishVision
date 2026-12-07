@@ -693,6 +693,7 @@
       // Engine & Top 3 Lines
       engineType: 'init', // 'worker' | 'cloud' | 'init'
       worker: null,
+      reviewPending: null,
       isAnalyzing: false,
       currentAnalysisFen: '',
       currentSearchId: 0,
@@ -872,7 +873,30 @@
             updateEngineStatus('worker', `Stockfish Engine • Depth ${state.targetDepth}`);
             analyzeCurrentPosition();
           } else if (line.startsWith('info ') && line.includes(' pv ')) {
-            handleUciInfoLine(line);
+            if (state.reviewPending) {
+              const tokens = line.split(/\s+/);
+              let cp = null, mate = null, pvIndex = -1, multipv = 1;
+              for (let i = 0; i < tokens.length; i++) {
+                if (tokens[i] === 'multipv' && tokens[i + 1]) multipv = parseInt(tokens[i + 1], 10);
+                if (tokens[i] === 'score' && tokens[i + 1] === 'cp') cp = parseInt(tokens[i + 2], 10);
+                if (tokens[i] === 'score' && tokens[i + 1] === 'mate') mate = parseInt(tokens[i + 2], 10);
+                if (tokens[i] === 'pv') { pvIndex = i + 1; break; }
+              }
+              if (multipv === 1 && pvIndex > 0) {
+                state.reviewPending.score = normalizeScoreToWhite(state.reviewPending.fen, cp, mate);
+                state.reviewPending.move = tokens[pvIndex] || '';
+              }
+            } else {
+              handleUciInfoLine(line);
+            }
+          } else if (line.startsWith('bestmove ') && state.reviewPending) {
+            const pending = state.reviewPending;
+            state.reviewPending = null;
+            pending.resolve({
+              eval: pending.score ? pending.score.whiteCp / 100 : null,
+              mate: pending.score ? pending.score.whiteMate : null,
+              move: pending.move
+            });
           }
         };
 
@@ -2616,6 +2640,32 @@
       showToast(parsedPgn.error || 'Invalid FEN or PGN format.', 'error');
     }
 
+    function analyzeReviewPositionWithWorker(fen, depth = 11) {
+      return new Promise((resolve, reject) => {
+        if (!state.worker) return reject(new Error('Local Stockfish engine is unavailable.'));
+        if (state.reviewPending) return reject(new Error('Another review position is still being analysed.'));
+        const finish = (result) => { clearTimeout(timer); resolve(result); };
+        const timer = setTimeout(() => {
+          if (state.reviewPending && state.reviewPending.resolve === finish) {
+            state.reviewPending = null;
+            try { state.worker.postMessage('stop'); } catch (e) {}
+            reject(new Error('Local Stockfish timed out at this position.'));
+          }
+        }, 25000);
+        state.reviewPending = { fen, score: null, move: '', resolve: finish };
+        try {
+          state.worker.postMessage('stop');
+          state.worker.postMessage('setoption name MultiPV value 1');
+          state.worker.postMessage('position fen ' + fen);
+          state.worker.postMessage('go depth ' + depth);
+        } catch (error) {
+          clearTimeout(timer);
+          state.reviewPending = null;
+          reject(error);
+        }
+      });
+    }
+
     async function runFullGameReview() {
       const button=document.getElementById('btn-run-game-review'), progress=document.getElementById('game-review-progress'), report=document.getElementById('game-review-report');
       const raw=document.getElementById('game-review-pgn').value.trim();
@@ -2630,10 +2680,15 @@
         if(moves.length>160) throw new Error('This review currently supports games up to 160 half-moves.');
         const evaluations=[];
         for(let i=0;i<positions.length;i++){
-          progress.textContent='Analysing position '+(i+1)+' of '+positions.length;
-          const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fen:positions[i].fen(),variants:1,depth:13})});
-          if(!res.ok)throw new Error('Analysis service HTTP '+res.status);
-          const data=await res.json();
+          progress.textContent=(state.worker?'Stockfish analysing ':'Cloud analysing ')+(i+1)+' of '+positions.length;
+          let data;
+          if(state.worker) {
+            data=await analyzeReviewPositionWithWorker(positions[i].fen(),11);
+          } else {
+            const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fen:positions[i].fen(),variants:1,depth:11})});
+            if(!res.ok)throw new Error('Analysis service HTTP '+res.status);
+            data=await res.json();
+          }
           const score=normalizeScoreToWhite(positions[i].fen(),typeof data.eval==='number'?Math.round(data.eval*100):null,data.mate||null);
           let bestSan='';const uci=data.move||(data.variants&&data.variants[0]&&data.variants[0].move);
           if(uci&&i<moves.length){const temp=new Chess(positions[i].fen());try{const b=temp.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});if(b)bestSan=b.san;}catch(e){}}
