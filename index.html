@@ -2521,6 +2521,40 @@
       pendingImageOrientation = 'unknown';
     }
 
+    function parseImportedPgn(raw) {
+      const source=String(raw||'').replace(/^\uFEFF/,'').trim();
+      if(!source) return {game:null,error:'The PGN box is empty.'};
+      // First use chess.js' PGN reader in permissive SAN mode.
+      try {
+        const parsed=new Chess();
+        if(parsed.load_pgn(source,{sloppy:true})) return {game:parsed,error:null};
+      } catch(e) {}
+      // Compatibility fallback for Chess.com exports and copied PGNs:
+      // remove headers, comments, variations and move-number tokens, then
+      // replay each SAN token through chess.js legal move validation.
+      let movetext=source.replace(/^\s*\[[^\]]*\]\s*$/gm,'')
+        .replace(/\{[^}]*\}/gs,'').replace(/;[^\r\n]*/g,'')
+        .replace(/\$\d+/g,'');
+      let clean='',depth=0;
+      for(const ch of movetext) {
+        if(ch==='('){depth++;continue;}
+        if(ch===')'){depth=Math.max(0,depth-1);continue;}
+        if(depth===0)clean+=ch;
+      }
+      clean=clean.replace(/\d+\.(?:\.\.)?/g,' ').replace(/\.\.\./g,' ').replace(/\s+/g,' ').trim();
+      const tokens=clean.split(' ').filter(Boolean);
+      const game=new Chess();
+      for(let token of tokens) {
+        if(/^(1-0|0-1|1\/2-1\/2|\*)$/.test(token)) break;
+        token=token.replace(/[!?]+$/,'');
+        if(!token)continue;
+        try { if(game.move(token,{sloppy:true})) continue; } catch(e) {}
+        return {game:null,error:'Could not read move "'+token+'". Check that the copied PGN is complete and unmodified.'};
+      }
+      if(!game.history().length)return {game:null,error:'No legal moves were found in the PGN.'};
+      return {game,error:null};
+    }
+
     function loadPositionFromFenOrPgn(rawInput) {
       lastRecognizedOpening = null;
       const text = rawInput.trim();
@@ -2546,8 +2580,9 @@
       }
 
       // 2. Try loading as PGN
-      const pgnGame = new Chess();
-      if (pgnGame.load_pgn(text)) {
+      const parsedPgn = parseImportedPgn(text);
+      const pgnGame = parsedPgn.game;
+      if (pgnGame) {
         const verboseMoves = pgnGame.history({ verbose: true });
         state.game = new Chess();
         state.history = [];
@@ -2578,14 +2613,15 @@
         return;
       }
 
-      showToast('Invalid FEN or PGN format.', 'error');
+      showToast(parsedPgn.error || 'Invalid FEN or PGN format.', 'error');
     }
 
     async function runFullGameReview() {
       const button=document.getElementById('btn-run-game-review'), progress=document.getElementById('game-review-progress'), report=document.getElementById('game-review-report');
       const raw=document.getElementById('game-review-pgn').value.trim();
       if(!raw){showToast('Paste or upload a PGN first.','warn');return;}
-      const parsed=new Chess(); if(!parsed.load_pgn(raw)){showToast('Invalid PGN. Use the PGN exported by Chess.com.','error');return;}
+      const parsedResult=parseImportedPgn(raw); if(!parsedResult.game){showToast(parsedResult.error||'Invalid PGN.','error');return;}
+      const parsed=parsedResult.game;
       const moves=parsed.history({verbose:true}); if(!moves.length){showToast('No moves found in this PGN.','warn');return;}
       const headers={}; raw.split(/\r?\n/).forEach(line=>{const m=line.match(/^\[([^ ]+)\s+"(.*)"\]$/);if(m)headers[m[1]]=m[2];});
       const positions=[new Chess()]; moves.forEach(m=>{const p=new Chess(positions[positions.length-1].fen());p.move(m);positions.push(p);});
