@@ -32,9 +32,14 @@
         {title:"King’s Indian Defence",detail:"Explore Black’s kingside fianchetto setup against 1.d4.",slug:"kings-indian",kind:'opening'},
       ],
       endgames:[
-        {title:'King and rook vs king',detail:'Practise coordinating your king and rook to restrict the opposing king and force checkmate.',fen:'8/8/8/8/8/4k3/8/4K2R w K - 0 1',side:'w',kind:'position'},
-        {title:'King and queen vs king',detail:'Learn how to restrict the opposing king, bring your king closer and deliver a safe checkmate.',fen:'8/8/8/8/8/4k3/8/3QK3 w - - 0 1',side:'w',kind:'position'},
-        {title:'King and pawn endgame',detail:'Practise king activity, opposition, the square of the pawn and promotion.',fen:'8/8/8/4k3/4P3/4K3/8/8 w - - 0 1',side:'w',kind:'position'},
+        {title:'King and rook vs king',slug:'rook-vs-king',detail:'Learn the basic technique: use your king and rook together to drive the lone king to the edge.',fen:'8/8/8/8/8/4k3/8/4K2R w - - 0 1',side:'w',kind:'endgame'},
+        {title:'King and queen vs king',slug:'queen-vs-king',detail:'Practise restricting the opposing king with the queen while bringing your king closer.',fen:'8/8/8/8/8/4k3/8/3QK3 w - - 0 1',side:'w',kind:'endgame'},
+        {title:'King and two bishops vs king',slug:'two-bishops-vs-king',detail:'Coordinate both bishops and your king to force the lone king toward a corner.',fen:'8/8/8/8/8/2k5/8/2B1KB2 w - - 0 1',side:'w',kind:'endgame'},
+        {title:'King and pawn vs king',slug:'pawn-vs-king',detail:'Study the opposition, king activity, the rule of the square and pawn promotion.',fen:'8/8/8/4k3/4P3/4K3/8/8 w - - 0 1',side:'w',kind:'endgame'},
+        {title:'Rook and pawn vs rook',slug:'rook-pawn-vs-rook',detail:'Explore rook activity, checking distance and defensive techniques in a rook endgame.',fen:'8/8/8/4k3/4P3/4K3/4R3/4r3 w - - 0 1',side:'w',kind:'endgame'},
+        {title:'Knight and pawn vs king',slug:'knight-pawn-vs-king',detail:'Practise using the king and knight to support a passed pawn toward promotion.',fen:'8/8/8/4k3/4P3/4K3/2N5/8 w - - 0 1',side:'w',kind:'endgame'},
+        {title:'Rook and knight vs king',slug:'rook-knight-vs-king',detail:'Coordinate the rook, knight and king to restrict the lone king and create mating threats.',fen:'8/8/8/8/8/4k3/2N5/4K2R w - - 0 1',side:'w',kind:'endgame'},
+        {title:'Bishop and knight vs king',slug:'bishop-knight-vs-king',detail:'A challenging forced-mate ending: coordinate the bishop, knight and king to drive the defender to the correct corner.',fen:'8/8/8/8/8/4k3/2N5/2B1K3 w - - 0 1',side:'w',kind:'endgame'}
       ],
       checkmates:[
         {title:'Witty Alien vs Daniel Naroditsky · Chess.com (12 June 2025)',detail:'30-second online game. Witty Alien’s rook-and-queen attack finishes with 23.Qb7#. A verified example of a mating attack and back-rank restriction.',pgn:'1. e4 e5 2. d4 Nc6 3. d5 Nce7 4. h4 d6 5. h5 f5 6. Nc3 Nf6 7. h6 gxh6 8. Rxh6 Bxh6 9. Bxh6 Rg8 10. Be2 Ng4 11. Bxg4 Rxg4 12. Nf3 Rg6 13. Be3 f4 14. Bd2 Rxg2 15. Qe2 Bg4 16. O-O-O Qd7 17. Rh1 Ng6 18. Nb5 c6 19. dxc6 bxc6 20. Nxd6+ Qxd6 21. Rxh7 O-O-O 22. Qa6+ Kb8 23. Qb7#',kind:'game'},
@@ -48,6 +53,7 @@
       const host=document.getElementById('practice-library-content');
       const items=practiceItems[activePracticeCategory]||[];
       const isOpenings=activePracticeCategory==='openings';
+      const isEndgames=activePracticeCategory==='endgames';
       host.innerHTML=items.map((item,i)=>{
         const label=item.kind==='opening'?'Opening lesson':item.kind==='game'?'Famous game example':'Endgame position';
         const action=item.kind==='game'?'Replay game':item.kind==='opening'?'Open dedicated lesson':'Practise against Stockfish';
@@ -56,6 +62,7 @@
       host.querySelectorAll('[data-practice-index]').forEach(btn=>btn.addEventListener('click',()=>{
         const item=items[Number(btn.dataset.practiceIndex)];if(!item)return;
         if(isOpenings&&item.slug){window.location.href='opening.html?opening='+encodeURIComponent(item.slug);return;}
+        if(isEndgames&&item.slug){window.location.href='endgame.html?endgame='+encodeURIComponent(item.slug);return;}
         loadPositionFromFenOrPgn(item.pgn||item.fen);
         if(item.kind==='game'){document.getElementById('mode-analysis').click();}
         else{document.getElementById('mode-play').click();if(item.side==='b')document.getElementById('play-as-black').click();else document.getElementById('play-as-white').click();}
