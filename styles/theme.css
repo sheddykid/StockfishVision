@@ -235,3 +235,10 @@ body[data-page="endgame-detail"] #main-workspace #top3-moves-list{min-height:110
 body[data-page="endgame-detail"].endgame-engine-turn #top3-analysis-panel{display:none!important}
 body[data-page="endgame-detail"] #top3-analysis-panel[aria-hidden="true"]{display:none!important}
 body[data-page="endgame-detail"] #main-workspace #move-history-scroll{display:none!important}
+
+/* Endgame page: remove opening identification and review-history return control. */
+body[data-page="endgame-detail"] #opening-name,
+body[data-page="endgame-detail"] #opening-eco,
+body[data-page="endgame-detail"] #opening-detail{display:none!important}
+body[data-page="endgame-detail"] #opening-name{ }
+body[data-page="endgame-detail"] #btn-return-review-history{display:none!important}
