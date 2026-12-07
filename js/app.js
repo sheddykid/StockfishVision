@@ -2309,6 +2309,10 @@
 
       // Reset Game
       const resetAction = () => {
+        if (document.body.dataset.page === 'endgame-detail' && window.StockfishVisionEndgame) {
+          window.StockfishVisionEndgame.restart();
+          return;
+        }
         document.getElementById('preset-select').value = 'start';
         loadPositionFromFenOrPgn(PRESET_POSITIONS.start);
       };
