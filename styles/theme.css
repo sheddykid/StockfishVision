@@ -120,3 +120,31 @@ body[data-page="review"].review-loaded .review-import-panel{display:none!importa
   .sv-header-inner>.sv-brand>div>div>span{display:none}
   .sv-header-inner>div:last-child{max-width:42px;overflow:hidden}
 }
+
+/* Refined responsive header: balanced brand, unclipped controls, clear mobile layout. */
+.sv-header-inner{min-height:76px;grid-template-columns:44px minmax(0,1fr) auto!important;padding-top:10px!important;padding-bottom:10px!important}
+.sv-header-inner>.sv-brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;max-width:calc(100% - 190px);min-width:0}
+.sv-header-inner>.sv-brand>div:first-child{width:40px;height:40px;flex:0 0 40px}
+.sv-header-inner>.sv-brand h1{font-size:18px;line-height:1.2}
+.sv-header-inner>#sidebar-open{grid-column:1;grid-row:1;justify-self:start;position:relative;z-index:1}
+.sv-header-inner>div:last-child{grid-column:3;grid-row:1;justify-self:end;min-width:0;max-width:100%}
+@media(max-width:640px){
+ .sv-header-inner{min-height:72px;padding-left:12px!important;padding-right:12px!important;grid-template-columns:44px minmax(0,1fr) 0px!important;gap:0!important}
+ .sv-header-inner>.sv-brand{max-width:calc(100% - 88px);gap:8px}
+ .sv-header-inner>.sv-brand>div:first-child{width:38px;height:38px;flex-basis:38px}
+ .sv-header-inner>.sv-brand h1{font-size:16px;letter-spacing:-.035em}
+ .sv-header-inner>.sv-brand>div>p,.sv-header-inner>.sv-brand>div>div>span{display:none!important}
+ .sv-header-inner>div:last-child{display:none!important}
+ .menu-trigger{width:42px;height:42px}
+}
+/* Training Library is a grouped sidebar destination, not three top-level pages. */
+.sidebar-library{width:100%}
+.sidebar-library-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:10px;background:transparent;color:var(--muted);font-size:14px;font-weight:700;text-align:left}
+.sidebar-library-toggle:hover,.sidebar-library-toggle[aria-expanded="true"]{background:#F1E7DC;color:var(--espresso)}
+.sidebar-library-chevron{font-size:18px;line-height:1;transition:transform .18s ease}
+.sidebar-library-toggle[aria-expanded="true"] .sidebar-library-chevron{transform:rotate(180deg)}
+.sidebar-library-links{display:flex;flex-direction:column;gap:5px;margin:5px 0 4px 12px;padding-left:10px;border-left:2px solid #E7E2DC}
+.sidebar-library-links[hidden]{display:none!important}
+.sidebar-library-links a{display:block;padding:10px 12px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none}
+.sidebar-library-links a:hover,.sidebar-library-links a.active{background:#F1E7DC;color:var(--espresso)}
+.sidebar-library-links a[hidden]{display:none!important}
