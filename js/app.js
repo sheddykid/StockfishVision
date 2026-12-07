@@ -86,7 +86,7 @@
       selectedSquare: null,
       legalTargets: [],
       pendingPromotion: null, // { from, to }
-      mode: 'analysis', // 'analysis' | 'play'
+      mode: document.body.dataset.page === 'play' ? 'play' : 'analysis', // page-level mode
       playerColor: 'w', // 'w' | 'b' (used in 'play' mode)
       targetDepth: 15,
 
