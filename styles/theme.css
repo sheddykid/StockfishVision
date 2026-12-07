@@ -245,9 +245,8 @@ body[data-page="endgame-detail"] #btn-return-review-history{display:none!importa
 
 body[data-page="endgame-detail"] #main-workspace aside>div:has(#opening-name){display:none!important}
 
-/* Play Stockfish: hide engine move recommendations and candidate arrows. */
-body[data-page="play"] #top3-analysis-panel,
-body[data-page="play"] #btn-toggle-arrows,
-body[data-page="play"] #arrows-svg {
-  display: none !important;
-}
+/* Play Stockfish: show recommendations only for the player's side to move. */
+body[data-page="play"].play-engine-turn #top3-analysis-panel,
+body[data-page="play"].play-engine-turn #btn-toggle-arrows { display:none !important; }
+body[data-page="play"].play-engine-turn #arrows-svg { display:none !important; }
+body[data-page="play"]:not(.play-engine-turn) #top3-analysis-panel { display:block !important; }
