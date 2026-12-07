@@ -148,3 +148,32 @@ body[data-page="review"].review-loaded .review-import-panel{display:none!importa
 .sidebar-library-links a{display:block;padding:10px 12px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none}
 .sidebar-library-links a:hover,.sidebar-library-links a.active{background:#F1E7DC;color:var(--espresso)}
 .sidebar-library-links a[hidden]{display:none!important}
+
+/* Opening lessons: one dedicated board and one engine recommendation. */
+body[data-page="opening-detail"] #practice-library{display:none!important}
+body[data-page="opening-detail"] #opening-lesson{display:block}
+.opening-lesson-card{background:#fff;border:1px solid #e7e2dc;border-radius:18px;padding:18px 20px;box-shadow:0 8px 24px rgba(40,28,16,.06)}
+.opening-back-link{display:inline-block;color:#75491f;font-size:12px;font-weight:700;text-decoration:none;margin-bottom:16px}
+.opening-eyebrow{font-size:10px;font-weight:800;letter-spacing:.13em;color:#9a7047}
+.opening-lesson-card h2{font-size:24px;font-weight:850;color:#28231f;margin-top:5px}
+.opening-lesson-card>p:not(.opening-eyebrow){font-size:13px;color:#746b62;margin-top:5px}
+.opening-side-controls{display:flex;gap:8px;margin-top:18px}
+.opening-side-controls button{padding:10px 16px;border:1px solid #e7e2dc;border-radius:10px;background:#faf8f4;color:#603813;font-size:12px;font-weight:750}
+.opening-side-controls button.active{background:#603813;color:#fff;border-color:#603813}
+.opening-suggestion{display:flex;flex-direction:column;gap:5px;margin-top:14px;padding:13px 15px;border-radius:12px;background:#f7f1e9;border:1px solid #e7d9c7}
+.opening-suggestion span{font-size:11px;font-weight:750;color:#80552d}
+.opening-suggestion strong{font-size:20px;color:#28231f}
+.opening-suggestion small{font-size:11px;color:#746b62}
+body[data-page="opening-detail"] #main-workspace{grid-template-columns:minmax(0,1fr);max-width:1040px;gap:12px}
+body[data-page="opening-detail"] #main-workspace>section.lg\\:col-span-7{grid-column:1/-1;width:100%;max-width:760px;margin:0 auto}
+body[data-page="opening-detail"] #main-workspace>aside{display:none!important}
+body[data-page="opening-detail"] #main-workspace #fen-pgn-panel,
+body[data-page="opening-detail"] #main-workspace #board-editor-panel,
+body[data-page="opening-detail"] #main-workspace #move-history-scroll{display:none!important}
+body[data-page="opening-detail"] #main-workspace #top-player-avatar,
+body[data-page="opening-detail"] #main-workspace #bottom-player-avatar,
+body[data-page="opening-detail"] #main-workspace #top-captured,
+body[data-page="opening-detail"] #main-workspace #bottom-captured,
+body[data-page="opening-detail"] #main-workspace #game-fen-badge{display:none!important}
+body[data-page="opening-detail"] #main-workspace #eval-bar-container{display:none!important}
+body[data-page="opening-detail"] #main-workspace .board-action-controls button:not(#btn-first):not(#btn-prev):not(#btn-next):not(#btn-last):not(#btn-flip){display:none!important}
