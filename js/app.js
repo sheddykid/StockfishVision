@@ -86,7 +86,7 @@
       selectedSquare: null,
       legalTargets: [],
       pendingPromotion: null, // { from, to }
-      mode: document.body.dataset.page === 'play' ? 'play' : 'analysis', // page-level mode
+      mode: ['play', 'endgame-detail'].includes(document.body.dataset.page) ? 'play' : 'analysis', // page-level mode
       playerColor: 'w', // 'w' | 'b' (used in 'play' mode)
       targetDepth: 15,
 
@@ -577,6 +577,7 @@
 
     async function analyzeCurrentPosition() {
       if (document.body.dataset.page === 'opening-detail') { clearArrowsSvg(); return; }
+      document.body.classList.toggle('endgame-engine-turn', document.body.dataset.page === 'endgame-detail' && state.game.turn() !== state.playerColor);
       const fen = state.game.fen();
       identifyOpening(fen);
       updateMatePattern();
@@ -758,6 +759,14 @@
     }
 
     function renderAnalysisUI(depth) {
+      if (document.body.dataset.page === 'endgame-detail' && state.game.turn() !== state.playerColor) {
+        clearArrowsSvg();
+        const panel = document.getElementById('top3-analysis-panel');
+        if (panel) panel.setAttribute('aria-hidden', 'true');
+        return;
+      }
+      const panel = document.getElementById('top3-analysis-panel');
+      if (panel) panel.removeAttribute('aria-hidden');
       document.getElementById('live-depth-badge').textContent = `Depth ${depth}/${state.targetDepth}`;
       if (state.engineType === 'worker') {
         document.getElementById('engine-status-text').textContent = `Stockfish Engine • Depth ${depth}/${state.targetDepth}`;
@@ -858,6 +867,7 @@
      * Draws clean vector arrows for Top 3 Stockfish moves (#3 at bottom, #1 on top)
      */
     function drawTop3Arrows() {
+      if (document.body.dataset.page === 'endgame-detail' && state.game.turn() !== state.playerColor) { clearArrowsSvg(); return; }
       const svg = document.getElementById('arrows-svg');
       // Never render Stockfish overlays while the blank position editor is open.
       // Analysis callbacks can arrive after the editor was opened, so clearing
