@@ -94,3 +94,8 @@ body[data-page="review"] .review-move-verdict.good{background:#e7f3e9;color:#276
 body[data-page="review"] .review-move-verdict.warn{background:#fff0d8;color:#87540c}
 body[data-page="review"] .review-move-verdict.bad{background:#fde5e2;color:#a52c23}
 body[data-page="review"] .review-move-card p{font-size:12px;color:#756453;margin-top:8px}
+
+/* Review page: remove import form after successful review and keep only move navigation. */
+body[data-page="review"] #game-review-panel.review-complete{display:none!important}
+body[data-page="review"] #preset-select,body[data-page="review"] #engine-status-pill{display:none!important}
+body[data-page="review"] #btn-toggle-arrows,body[data-page="review"] #btn-flip,body[data-page="review"] #btn-import-image,body[data-page="review"] #btn-edit-board,body[data-page="review"] #btn-apply-board-edit,body[data-page="review"] #btn-cancel-board-edit,body[data-page="review"] #btn-reset{display:none!important}
