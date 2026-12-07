@@ -2631,7 +2631,7 @@
         const evaluations=[];
         for(let i=0;i<positions.length;i++){
           progress.textContent='Analysing position '+(i+1)+' of '+positions.length;
-          const res=await fetch('https://chess-api.com/v1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fen:positions[i].fen(),variants:1,depth:13})});
+          const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fen:positions[i].fen(),variants:1,depth:13})});
           if(!res.ok)throw new Error('Analysis service HTTP '+res.status);
           const data=await res.json();
           const score=normalizeScoreToWhite(positions[i].fen(),typeof data.eval==='number'?Math.round(data.eval*100):null,data.mate||null);
