@@ -204,3 +204,29 @@ body[data-page="opening-detail"] #main-workspace #chessboard-grid{pointer-events
 .opening-move-chip.active{background:#603813;color:#fff}
 .opening-move-note{font-size:10px;color:#746b62;line-height:1.35}
 @media(max-width:540px){.opening-move-row{grid-template-columns:23px 52px 52px minmax(0,1fr);gap:5px;padding:6px}.opening-move-note{font-size:9px}}
+
+/* Dedicated endgame lessons: board plus live Stockfish top-three analysis. */
+body[data-page="endgame-detail"] #practice-library,
+body[data-page="endgame-detail"] #position-image-modal,
+body[data-page="endgame-detail"] #preset-select{display:none!important}
+.endgame-lesson-card{background:#fff;border:1px solid #e7e2dc;border-radius:18px;padding:18px 20px;box-shadow:0 8px 24px rgba(40,28,16,.06)}
+.endgame-back-link{display:inline-block;color:#75491f;font-size:12px;font-weight:700;text-decoration:none;margin-bottom:16px}
+.endgame-eyebrow{font-size:10px;font-weight:800;letter-spacing:.13em;color:#9a7047}
+.endgame-lesson-card h2{font-size:24px;font-weight:850;color:#28231f;margin-top:5px}
+.endgame-lesson-card>p:not(.endgame-eyebrow){font-size:13px;color:#746b62;margin-top:5px}
+.endgame-engine-note{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:11px;font-weight:750;color:#5d765f}
+.engine-live-dot{width:8px;height:8px;border-radius:50%;background:#16a36a;box-shadow:0 0 0 3px #16a36a22}
+body[data-page="endgame-detail"] #main-workspace{padding-top:14px}
+body[data-page="endgame-detail"] #main-workspace #studio-mode-card,
+body[data-page="endgame-detail"] #main-workspace #opening-identification,
+body[data-page="endgame-detail"] #main-workspace #game-review-panel,
+body[data-page="endgame-detail"] #main-workspace #fen-pgn-panel,
+body[data-page="endgame-detail"] #main-workspace #board-editor-panel,
+body[data-page="endgame-detail"] #main-workspace #mate-pattern-status,
+body[data-page="endgame-detail"] #main-workspace #mate-pattern-name,
+body[data-page="endgame-detail"] #main-workspace #mate-pattern-detail{display:none!important}
+body[data-page="endgame-detail"] #main-workspace .board-action-controls button:not(#btn-flip):not(#btn-reset),
+body[data-page="endgame-detail"] #main-workspace #btn-import-image,
+body[data-page="endgame-detail"] #main-workspace #btn-edit-board{display:none!important}
+body[data-page="endgame-detail"] #main-workspace #top3-analysis-panel{display:block!important}
+body[data-page="endgame-detail"] #main-workspace #top3-moves-list{min-height:110px}
