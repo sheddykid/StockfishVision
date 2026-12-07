@@ -244,3 +244,10 @@ body[data-page="endgame-detail"] #opening-name{ }
 body[data-page="endgame-detail"] #btn-return-review-history{display:none!important}
 
 body[data-page="endgame-detail"] #main-workspace aside>div:has(#opening-name){display:none!important}
+
+/* Play Stockfish: hide engine move recommendations and candidate arrows. */
+body[data-page="play"] #top3-analysis-panel,
+body[data-page="play"] #btn-toggle-arrows,
+body[data-page="play"] #arrows-svg {
+  display: none !important;
+}
