@@ -61,3 +61,36 @@ body[data-page="openings"] .sv-library-tab[data-category="openings"], body[data-
 /* Left slide-out navigation — full-height mobile drawer */
 .menu-trigger{display:flex;flex-direction:column;justify-content:center;gap:5px;width:42px;height:42px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;flex-shrink:0}.menu-trigger span{display:block;height:2px;width:100%;background:var(--espresso);border-radius:2px}.sidebar-backdrop{position:fixed;inset:0;width:100%;height:100%;background:rgba(30,22,15,.48);z-index:1000}.sidebar-backdrop[hidden]{display:none!important}.app-sidebar{position:fixed!important;top:0!important;bottom:0!important;left:0!important;width:min(310px,86vw)!important;height:100vh!important;height:100dvh!important;min-height:100vh;box-sizing:border-box;background:#fff!important;color:var(--ink);border-right:1px solid var(--line);box-shadow:12px 0 36px rgba(40,28,16,.16);z-index:1001;transform:translateX(-105%);transition:transform .24s ease;padding:18px;display:flex!important;flex-direction:column;align-items:stretch;gap:24px;overflow-y:auto;overscroll-behavior:contain}.app-sidebar.open{transform:translateX(0)}.sidebar-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:18px;color:var(--ink)}.sidebar-head strong span{color:var(--copper)}.sidebar-head button{font-size:28px;line-height:1;color:var(--muted);padding:2px 8px}.sidebar-links{display:flex!important;flex:0 0 auto;flex-direction:column;align-items:stretch;width:100%;gap:7px}.sidebar-links a{display:block!important;flex:0 0 auto;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:650;text-decoration:none;line-height:1.4}.sidebar-links a:hover,.sidebar-links a.active{background:#F1E7DC;color:var(--espresso)}body.sidebar-open{overflow:hidden}
 body[data-page="analysis"] #studio-mode-card,body[data-page="analysis"] #game-review-panel{display:none!important}body[data-page="play"] #studio-mode-card{display:none!important}
+
+/* Sidebar modal behavior: prevent all underlying board interaction while drawer is open. */
+body.sidebar-open #main-workspace,body.sidebar-open #main-workspace *{pointer-events:none!important;user-select:none!important}
+body.sidebar-open #sidebar-backdrop{pointer-events:auto!important}
+/* Dedicated, minimal Game Review workflow */
+body[data-page="review"] .review-import-panel{width:100%;max-width:900px;margin:24px auto 12px;padding:0 14px}
+body[data-page="review"] .review-import-inner{background:#fff;border:1px solid #e5d8ca;border-radius:18px;padding:18px;color:#352719;box-shadow:0 8px 28px rgba(40,28,16,.07)}
+body[data-page="review"] .review-import-inner h2{font-size:20px;font-weight:800}
+body[data-page="review"] .review-import-inner p{font-size:13px;color:#756453;margin:4px 0 12px}
+body[data-page="review"] #game-review-pgn{display:block;width:100%;min-height:150px;resize:vertical;border:1px solid #d9c8b6;border-radius:12px;padding:12px;background:#fffdf9;color:#352719;font:12px/1.5 ui-monospace,monospace;outline:none}
+body[data-page="review"] .review-import-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+body[data-page="review"] #btn-run-game-review{background:#603813;color:#fff;border-radius:10px;padding:11px 18px;font-weight:750;font-size:13px}
+body[data-page="review"] #btn-run-game-review:disabled{opacity:.55}
+body[data-page="review"] #game-review-progress,body[data-page="review"] .review-progress-count{font-size:12px;color:#756453}
+body[data-page="review"] .review-progress-track{height:9px;background:#eee5dc;border-radius:99px;overflow:hidden;margin-top:14px}
+body[data-page="review"] .review-progress-fill{height:100%;width:0;background:#a66a35;border-radius:99px;transition:width .18s ease}
+body[data-page="review"] #main-workspace{display:none}
+body[data-page="review"].review-loaded #main-workspace{display:grid}
+body[data-page="review"] #main-workspace>section.lg\\:col-span-7{grid-column:1/-1;width:100%;max-width:760px;margin:0 auto}
+body[data-page="review"] #main-workspace>aside{display:none!important}
+body[data-page="review"] #main-workspace #top-player-avatar,body[data-page="review"] #main-workspace #bottom-player-avatar,body[data-page="review"] #main-workspace #top-captured,body[data-page="review"] #main-workspace #bottom-captured,body[data-page="review"] #main-workspace #turn-indicator,body[data-page="review"] #main-workspace #game-fen-badge{display:none!important}
+body[data-page="review"] #main-workspace #eval-bar-container{display:none!important}
+body[data-page="review"] #main-workspace .board-action-controls button:not(#btn-first):not(#btn-prev):not(#btn-next):not(#btn-last){display:none!important}
+body[data-page="review"] #main-workspace #board-editor-panel{display:none!important}
+body[data-page="review"] .review-move-card{width:100%;max-width:640px;margin:0 auto 12px;padding:14px 16px;border:1px solid #e5d8ca;border-radius:14px;background:#fff;color:#352719}
+body[data-page="review"] .review-move-card[hidden]{display:none!important}
+body[data-page="review"] .review-move-topline{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#756453}
+body[data-page="review"] .review-move-san{font-size:28px;font-weight:850;margin-top:8px}
+body[data-page="review"] .review-move-verdict{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:800}
+body[data-page="review"] .review-move-verdict.good{background:#e7f3e9;color:#27633a}
+body[data-page="review"] .review-move-verdict.warn{background:#fff0d8;color:#87540c}
+body[data-page="review"] .review-move-verdict.bad{background:#fde5e2;color:#a52c23}
+body[data-page="review"] .review-move-card p{font-size:12px;color:#756453;margin-top:8px}
