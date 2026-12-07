@@ -177,3 +177,8 @@ body[data-page="opening-detail"] #main-workspace #bottom-captured,
 body[data-page="opening-detail"] #main-workspace #game-fen-badge{display:none!important}
 body[data-page="opening-detail"] #main-workspace #eval-bar-container{display:none!important}
 body[data-page="opening-detail"] #main-workspace .board-action-controls button:not(#btn-first):not(#btn-prev):not(#btn-next):not(#btn-last):not(#btn-flip){display:none!important}
+
+body[data-page="opening-detail"] #preset-select,body[data-page="opening-detail"] #engine-status-pill{display:none!important}
+body[data-page="opening-detail"] #main-workspace .board-action-controls{justify-content:center}
+body[data-page="opening-detail"] #main-workspace .board-action-controls button{display:none!important}
+body[data-page="opening-detail"] #main-workspace .board-action-controls #btn-flip{display:inline-flex!important}
