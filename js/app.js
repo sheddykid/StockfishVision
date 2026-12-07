@@ -2387,6 +2387,24 @@
     }
 
     // Initialize Application on Window Load
+    // Dedicated opening lesson bridge: keeps the displayed pieces and move list
+    // on the same canonical chess.js history.
+    window.StockfishVisionOpening = {
+      loadPgn(pgn) {
+        const input = document.getElementById('fen-pgn-input');
+        if (input) input.value = pgn;
+        loadPositionFromFenOrPgn(pgn);
+        return state.history.length;
+      },
+      goToPly(index) {
+        if (!Number.isInteger(index) || index < -1 || index >= state.history.length) return false;
+        jumpToMove(index);
+        return true;
+      },
+      getPly() { return state.viewIndex; },
+      getLength() { return state.history.length; }
+    };
+
     window.addEventListener('DOMContentLoaded', () => {
       bindUIEvents();
       renderBoard();
