@@ -114,6 +114,8 @@
       boardEditSource: null
     };
 
+    let gameReviewRows = [];
+    let gameReviewMoveIndex = -1;
     let positionImageRecognizer = null;
     let positionImageModule = null;
     let pendingImageFile = null;
@@ -972,6 +974,7 @@
       const inCheck = state.boardEditMode ? false : state.game.in_check();
       const turn = state.boardEditMode ? (document.getElementById('editor-side-to-move').value || 'w') : state.game.turn();
       const lastMove = state.viewIndex >= 0 ? state.history[state.viewIndex] : null;
+      if (document.body.dataset.page === 'review' && gameReviewRows.length) { gameReviewMoveIndex = state.viewIndex; renderReviewMoveCard(); }
 
       let html = '';
       for (let r = 0; r < 8; r++) {
@@ -2091,6 +2094,23 @@
       showToast(parsedPgn.error || 'Invalid FEN or PGN format.', 'error');
     }
 
+    function renderReviewMoveCard() {
+      const card = document.getElementById('review-move-card');
+      if (!card || document.body.dataset.page !== 'review' || !gameReviewRows.length) return;
+      const row = gameReviewMoveIndex >= 0 ? gameReviewRows[gameReviewMoveIndex] : null;
+      if (!row) {
+        card.innerHTML = '<div class="review-move-topline"><strong>Game review</strong><span>Starting position</span></div><p>Select Next Move to begin reviewing.</p>';
+        card.hidden = false;
+        return;
+      }
+      const moveNo = Math.floor(row.index / 2) + 1;
+      const side = row.color === 'w' ? 'White' : 'Black';
+      const label = row.label || 'Unrated';
+      const tone = label === 'Blunder' ? 'bad' : (label === 'Mistake' || label === 'Inaccuracy') ? 'warn' : 'good';
+      card.innerHTML = '<div class="review-move-topline"><strong>Move ' + moveNo + (row.color === 'b' ? '…' : '.') + ' · ' + side + '</strong><span>' + (gameReviewMoveIndex + 1) + ' of ' + gameReviewRows.length + '</span></div><div class="review-move-san">' + row.san + '</div><div class="review-move-verdict ' + tone + '">' + label + '</div><p>' + (row.bestSan && row.bestSan !== row.san ? 'Engine suggestion: ' + row.bestSan + '. ' : '') + (label === 'Blunder' ? 'This move caused a major evaluation loss.' : label === 'Mistake' ? 'A significant error; compare with the engine suggestion.' : label === 'Inaccuracy' ? 'A more accurate continuation was available.' : label === 'Unrated' ? 'The engine could not score this move.' : 'No major evaluation loss was detected at this search depth.') + '</p>';
+      card.hidden = false;
+    }
+
     function analyzeReviewPositionWithWorker(fen, depth = 11) {
       return new Promise((resolve, reject) => {
         if (!state.worker) return reject(new Error('Local Stockfish engine is unavailable.'));
@@ -2119,6 +2139,7 @@
 
     async function runFullGameReview() {
       const button=document.getElementById('btn-run-game-review'), progress=document.getElementById('game-review-progress'), report=document.getElementById('game-review-report');
+      const progressTrack=document.getElementById('review-progress-track'), progressFill=document.getElementById('review-progress-fill'), progressCount=document.getElementById('review-progress-count');
       const raw=document.getElementById('game-review-pgn').value.trim();
       if(!raw){showToast('Paste or upload a PGN first.','warn');return;}
       const parsedResult=parseImportedPgn(raw); if(!parsedResult.game){showToast(parsedResult.error||'Invalid PGN.','error');return;}
@@ -2126,12 +2147,12 @@
       const moves=parsed.history({verbose:true}); if(!moves.length){showToast('No moves found in this PGN.','warn');return;}
       const headers={}; raw.split(/\r?\n/).forEach(line=>{const m=line.match(/^\[([^ ]+)\s+"(.*)"\]$/);if(m)headers[m[1]]=m[2];});
       const positions=[new Chess()]; moves.forEach(m=>{const p=new Chess(positions[positions.length-1].fen());p.move(m);positions.push(p);});
-      button.disabled=true;button.textContent='Reviewing…';report.classList.remove('hidden');report.innerHTML='<div class="rounded-xl border p-3 text-xs">Starting engine review…</div>';
+      button.disabled=true;button.textContent='Reviewing…';progressTrack.hidden=false;progressCount.hidden=false;progressFill.style.width='0%';progressCount.textContent='0 of '+positions.length+' positions';document.body.classList.add('review-processing');
       try {
         if(moves.length>160) throw new Error('This review currently supports games up to 160 half-moves.');
         const evaluations=[];
         for(let i=0;i<positions.length;i++){
-          progress.textContent=(state.worker?'Stockfish analysing ':'Cloud analysing ')+(i+1)+' of '+positions.length;
+          const pct=Math.round(((i+1)/positions.length)*100);progress.textContent=(state.worker?'Stockfish analysing':'Cloud analysing');progressFill.style.width=pct+'%';progressCount.textContent=(i+1)+' of '+positions.length+' positions';
           let data;
           if(state.worker) {
             data=await analyzeReviewPositionWithWorker(positions[i].fen(),11);
@@ -2158,10 +2179,10 @@
         const critical=rows.filter(r=>['Inaccuracy','Mistake','Blunder'].includes(r.label));
         const criticalHtml=critical.length?critical.map(r=>'<li>'+(Math.floor(r.index/2)+1)+(r.color==='b'?'…':'.')+' '+r.san+' — '+r.label+(r.bestSan?' (engine suggestion: '+r.bestSan+')':'')+'</li>').join(''):'<li>No major errors detected at this search depth.</li>';
         const detail=rows.map(r=>'<div class="grid grid-cols-[42px_52px_1fr] gap-2 border-b py-2 text-[11px]"><span class="text-slate-500">'+(Math.floor(r.index/2)+1)+(r.color==='b'?'…':'.')+'</span><b class="font-mono">'+r.san+'</b><div><b>'+r.label+'</b><p class="text-slate-500">'+(r.bestSan&&r.bestSan!==r.san?'Engine alternative: '+r.bestSan+' · ':'')+(r.label==='Blunder'?'Large evaluation loss. Check immediate threats and hanging pieces.':r.label==='Mistake'?'Significant error. Compare the move with the engine alternative.':r.label==='Inaccuracy'?'A more precise continuation was available.':'No major evaluation loss detected at this depth.')+'</p></div></div>').join('');
-        report.innerHTML='<div class="rounded-xl border p-3 space-y-2"><b>'+white+' vs '+black+'</b><p class="text-xs text-slate-500">'+result+' · '+moves.length+' half-moves · '+(headers.Date||'Date not supplied')+'</p><p class="text-xs"><b>Opening:</b> '+opening+'</p><div class="grid grid-cols-2 gap-2 text-xs"><div class="rounded-lg bg-stone-50 p-2">White estimated accuracy<br><b>'+accuracy('w')+'</b></div><div class="rounded-lg bg-stone-50 p-2">Black estimated accuracy<br><b>'+accuracy('b')+'</b></div></div><div class="grid grid-cols-3 gap-1 text-center text-[10px]">'+['Best','Excellent','Good','Inaccuracy','Mistake','Blunder'].map(k=>'<div class="border rounded-lg p-2"><b class="block text-sm">'+counts[k]+'</b>'+k+'</div>').join('')+'</div></div><div class="rounded-xl border p-3"><b class="text-xs">Critical moments</b><ul class="text-xs mt-2 space-y-1">'+criticalHtml+'</ul></div><div class="rounded-xl border p-3"><b class="text-xs">Move-by-move review</b>'+detail+'</div><div class="rounded-xl border p-3 text-xs"><b>Learning points</b><p class="mt-1 text-slate-600">Review each critical move by checking forcing replies: checks, captures and threats. Compare candidate moves before committing. One game can reveal individual errors, but recurring weaknesses need several games to establish a pattern.</p></div>';
-        document.getElementById('fen-pgn-input').value=raw;loadPositionFromFenOrPgn(raw);progress.textContent='Complete';showToast('Game review completed.','success');
-      }catch(err){progress.textContent='Stopped';report.innerHTML='<div class="rounded-xl border border-rose-300 p-3 text-xs text-rose-700">Review failed: '+String(err.message||err)+'</div><p class="text-xs text-slate-500">Try again later; your PGN remains in the input.</p>';showToast('Game review could not finish.','error');}
-      finally{button.disabled=false;button.textContent='Review complete game';}
+        gameReviewRows=rows;gameReviewMoveIndex=-1;document.body.classList.add('review-loaded');document.getElementById('game-review-panel').classList.add('review-complete');document.getElementById('review-progress-track').hidden=true;document.getElementById('review-progress-count').hidden=true;progress.textContent='Review complete · '+moves.length+' moves';
+        document.getElementById('fen-pgn-input').value=raw;loadPositionFromFenOrPgn(raw);gameReviewMoveIndex=-1;renderReviewMoveCard();showToast('Game review completed.','success');
+      }catch(err){progress.textContent='Review failed';progressTrack.hidden=true;progressCount.hidden=true;document.body.classList.remove('review-processing');showToast('Review failed: '+String(err.message||err),'error');}
+      finally{button.disabled=false;button.textContent='Review Game';}
     }
 
     function copyTextFallback(text, label) {
@@ -2332,7 +2353,7 @@
       });
 
       // PGN review import and analysis
-      document.getElementById("game-review-file").addEventListener("change", async e => { const f=e.target.files&&e.target.files[0]; if(f) document.getElementById("game-review-pgn").value=await f.text(); });
+      
       document.getElementById("btn-run-game-review").addEventListener("click", runFullGameReview);
 
       // FEN / PGN Load & Copy
