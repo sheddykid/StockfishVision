@@ -1840,7 +1840,7 @@
 
       // Preserve the complete reviewed game before starting a playable variation.
       // The original timeline can be restored at the exact position where the branch began.
-      if (state.viewIndex < state.history.length - 1 && !state.reviewHistoryBackup) {
+      if (state.history.length > 0 && !state.reviewHistoryBackup) {
         state.reviewHistoryBackup = state.history.map(move => ({ ...move }));
         state.reviewResumeIndex = state.viewIndex;
         state.history = state.history.slice(0, state.viewIndex + 1);
@@ -2314,6 +2314,8 @@
       document.getElementById('board-editor-panel').classList.add('hidden');
       state.boardEditSnapshot = null;
       state.history = [];
+        state.reviewHistoryBackup = null;
+        state.reviewResumeIndex = -1;
       state.viewIndex = -1;
       state.selectedSquare = null;
       state.legalTargets = [];
@@ -2547,6 +2549,8 @@
 
       state.game = new Chess(fen);
       state.history = [];
+        state.reviewHistoryBackup = null;
+        state.reviewResumeIndex = -1;
       state.viewIndex = -1;
       state.selectedSquare = null;
       state.legalTargets = [];
@@ -2633,6 +2637,8 @@
       if (fenValidation.valid) {
         state.game = new Chess(text);
         state.history = [];
+        state.reviewHistoryBackup = null;
+        state.reviewResumeIndex = -1;
         state.viewIndex = -1;
         state.selectedSquare = null;
         state.legalTargets = [];
@@ -2650,6 +2656,8 @@
         const verboseMoves = pgnGame.history({ verbose: true });
         state.game = new Chess();
         state.history = [];
+        state.reviewHistoryBackup = null;
+        state.reviewResumeIndex = -1;
         verboseMoves.forEach((m) => {
           state.game.move(m);
           state.history.push({
