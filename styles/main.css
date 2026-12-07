@@ -1,0 +1,101 @@
+
+    /* Custom scrollbar & refined studio styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #14171d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2f3746;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #424d61;
+    }
+
+    body {
+      background-color: #0f1115;
+      color: #f1f5f9;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Classic Tournament Board Colors (Slate-Olive & Warm Cream) */
+    .sq-light {
+      background-color: #e8edf2;
+    }
+    .sq-dark {
+      background-color: #5b728a;
+    }
+    .sq-light.sq-last-move {
+      background-color: #cdd26a;
+    }
+    .sq-dark.sq-last-move {
+      background-color: #aaa23a;
+    }
+    .sq-selected {
+      background-color: rgba(16, 185, 129, 0.55) !important;
+    }
+    .sq-check {
+      background: radial-gradient(circle at center, rgba(239, 68, 68, 0.95) 0%, rgba(220, 38, 38, 0.65) 55%, rgba(185, 28, 28, 0.15) 85%) !important;
+    }
+
+    /* Smooth Piece Hover & Drag */
+    .chess-piece {
+      width: 84%;
+      height: 84%;
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.42));
+      pointer-events: none;
+    }
+    .board-square:hover .chess-piece {
+      transform: scale(1.05);
+    }
+
+    /* Legal Move Hints */
+    .legal-dot {
+      width: 28%;
+      height: 28%;
+      border-radius: 9999px;
+      background-color: rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+    }
+    .legal-capture-ring {
+      width: 88%;
+      height: 88%;
+      border-radius: 9999px;
+      border: 5px solid rgba(15, 23, 42, 0.32);
+      pointer-events: none;
+    }
+
+    /* Animated Eval Bar Fill */
+    #eval-white-bar {
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* SVG Arrow Transitions */
+    .analysis-arrow-group {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #2b3240;
+      height: 6px;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #10b981;
+      cursor: pointer;
+      border: 2px solid #0f1115;
+    }
+  

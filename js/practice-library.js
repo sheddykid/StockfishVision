@@ -1,0 +1,74 @@
+
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0f1115',
+              panel: '#181b22',
+              card: '#1f242e',
+              hover: '#262c38',
+              border: '#2b3240',
+            }
+          }
+        }
+      }
+    };
+    const practiceStartFen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const practiceItems={
+      openings:[
+        {title:'Caro-Kann Defence',detail:'Learn the structure after 1.e4 c6. Begin from the standard starting position and let Stockfish guide your development, central control and defence.',fen:practiceStartFen,side:'w',kind:'opening'},
+        {title:'Sicilian Defence',detail:'Explore 1.e4 c5, an ambitious reply that fights for the centre asymmetrically. Practise piece development and king safety from move one.',fen:practiceStartFen,side:'w',kind:'opening'},
+        {title:'King’s Gambit',detail:'Study 1.e4 e5 2.f4 and the ideas behind rapid development, attacking chances and the weaknesses created by a pawn sacrifice.',fen:practiceStartFen,side:'w',kind:'opening'},
+        {title:'Queen’s Gambit',detail:'Learn 1.d4 d5 2.c4, central pressure, development and how Black can accept or decline the gambit.',fen:practiceStartFen,side:'w',kind:'opening'},
+        {title:'Ruy Lopez',detail:'Study 1.e4 e5 2.Nf3 Nc6 3.Bb5 and the strategic pressure on the e5-pawn and central squares.',fen:practiceStartFen,side:'w',kind:'opening'},
+        {title:'King’s Indian Defence',detail:'Explore Black’s flexible setup against 1.d4, kingside development and the fight for central space.',fen:practiceStartFen,side:'b',kind:'opening'}
+      ],
+      endgames:[
+        {title:'King and rook vs king',detail:'Practise coordinating your king and rook to restrict the opposing king and force checkmate.',fen:'8/8/8/8/8/4k3/8/4K2R w K - 0 1',side:'w',kind:'position'},
+        {title:'King and queen vs king',detail:'Learn how to restrict the opposing king, bring your king closer and deliver a safe checkmate.',fen:'8/8/8/8/8/4k3/8/3QK3 w - - 0 1',side:'w',kind:'position'},
+        {title:'King and pawn endgame',detail:'Practise king activity, opposition, the square of the pawn and promotion.',fen:'8/8/8/4k3/4P3/4K3/8/8 w - - 0 1',side:'w',kind:'position'},
+      ],
+      checkmates:[
+        {title:'Witty Alien vs Daniel Naroditsky · Chess.com (12 June 2025)',detail:'30-second online game. Witty Alien’s rook-and-queen attack finishes with 23.Qb7#. A verified example of a mating attack and back-rank restriction.',pgn:'1. e4 e5 2. d4 Nc6 3. d5 Nce7 4. h4 d6 5. h5 f5 6. Nc3 Nf6 7. h6 gxh6 8. Rxh6 Bxh6 9. Bxh6 Rg8 10. Be2 Ng4 11. Bxg4 Rxg4 12. Nf3 Rg6 13. Be3 f4 14. Bd2 Rxg2 15. Qe2 Bg4 16. O-O-O Qd7 17. Rh1 Ng6 18. Nb5 c6 19. dxc6 bxc6 20. Nxd6+ Qxd6 21. Rxh7 O-O-O 22. Qa6+ Kb8 23. Qb7#',kind:'game'},
+        {title:'xQc vs MoistCr1TiKaL · PogChamps (11 June 2020)',detail:'A six-move Chess.com tournament game ending in 6...Qxf2#. Study the bishop diagonal and how moving the blocking knight allows the mating attack.',pgn:'1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. c3 Qf6 6. Nxc6 Qxf2#',kind:'game'},
+        {title:'Opera Game · Morphy–Duke & Count (Paris, 1858)',detail:'Replay the famous game and examine the final rook-and-bishop mating sequence.',pgn:'1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8#',kind:'game'},
+        {title:'Immortal Game · Anderssen–Kieseritzky (London, 1851)',detail:'Replay the complete game and inspect the final bishop-and-queen checkmate.',pgn:'1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5 5. Bxb5 Nf6 6. Nf3 Qh6 7. d3 Nh5 8. Nh4 Qg5 9. Nf5 c6 10. g4 Nf6 11. Rg1 cxb5 12. h4 Qg6 13. h5 Qg5 14. Qf3 Ng8 15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7#',kind:'game'}
+      ]
+    };
+    let activePracticeCategory = ['openings','endgames','checkmates'].includes(document.body.dataset.page) ? document.body.dataset.page : 'openings';
+    function renderPracticeLibrary(){
+      const host=document.getElementById('practice-library-content');
+      const items=practiceItems[activePracticeCategory]||[];
+      host.innerHTML=items.map((item,i)=>{
+        const label=item.kind==='opening'?'Opening lesson':item.kind==='game'?'Famous game example':'Endgame position';
+        const action=item.kind==='game'?'Replay game':item.kind==='opening'?'Start from initial position':'Practise against Stockfish';
+        return '<article class="sv-game-card"><span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">'+label+'</span><h3>'+item.title+'</h3><p>'+item.detail+'</p><button data-practice-index="'+i+'">'+action+'</button></article>';
+      }).join('');
+      host.querySelectorAll('[data-practice-index]').forEach(btn=>btn.addEventListener('click',()=>{
+        const item=items[Number(btn.dataset.practiceIndex)];if(!item)return;
+        loadPositionFromFenOrPgn(item.pgn||item.fen);
+        if(item.kind==='game'){document.getElementById('mode-analysis').click();}
+        else{document.getElementById('mode-play').click();if(item.side==='b')document.getElementById('play-as-black').click();else document.getElementById('play-as-white').click();}
+        document.getElementById('main-workspace').scrollIntoView({behavior:'smooth',block:'start'});
+      }));
+    }
+    function setWorkspacePage(page){
+      document.body.dataset.page=page;
+      document.querySelectorAll('.sv-page-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+      document.getElementById('practice-library').classList.toggle('hidden',page!=='practice');
+      if(page==='analysis')document.getElementById('mode-analysis').click();else document.getElementById('mode-play').click();
+      if(page==='practice'){renderPracticeLibrary();document.getElementById('practice-library').scrollIntoView({behavior:'smooth',block:'start'});}
+      else document.getElementById('main-workspace').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    document.addEventListener('DOMContentLoaded',()=>{
+      document.querySelectorAll('.sv-page-tab').forEach(b=>b.addEventListener('click',()=>setWorkspacePage(b.dataset.page)));
+      document.querySelectorAll('.sv-library-tab').forEach(b=>b.classList.toggle('active',b.dataset.category===activePracticeCategory));
+      if (document.getElementById('practice-library-content')) renderPracticeLibrary();
+    });
+  

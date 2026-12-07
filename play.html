@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockfishVision — Play Stockfish</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chess.js for full legal move validation, SAN conversion, FEN & PGN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/theme.css" />
+  <script src="js/practice-library.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  
+
+  
+
+  <!-- Ivory & Espresso visual theme -->
+  
+
+</head>
+<body data-page="play" class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30">
+
+  <!-- Top Navigation Header -->
+  <header class="border-b border-studio-border bg-studio-panel/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 22H5v-2h14v2M17.16 8.26A4.96 4.96 0 0 0 19 4.5C19 2.57 17.43 1 15.5 1c-1.15 0-2.17.56-2.81 1.42L10.5 5.34 8.31 2.42A3.49 3.49 0 0 0 5.5 1C3.57 1 2 2.57 2 4.5c0 1.54.73 2.91 1.84 3.76L2 18h20l-4.84-9.74Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-white">Stockfish<span class="text-emerald-400">Vision</span></h1>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Multi-PV 3</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Real-time Grandmaster Engine & Top-3 Candidate Move Overlay</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1 rounded-xl border border-studio-border bg-white p-1" aria-label="Main pages"><a class="sv-page-tab" data-page="analysis" href="index.html">Analysis</a><a class="sv-page-tab" data-page="play" href="play.html">Play Stockfish</a><a class="sv-page-tab" data-page="openings" href="openings.html">Openings</a><a class="sv-page-tab" data-page="endgames" href="endgames.html">Endgames</a><a class="sv-page-tab" data-page="checkmates" href="checkmates.html">Checkmates</a><a class="sv-page-tab" data-page="review" href="review.html">Game Review</a></nav>
+      <!-- Engine Live Status & Quick Sample Loader -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Sample Positions Dropdown -->
+        <select id="preset-select" aria-label="Load Famous Position" class="bg-studio-card hover:bg-studio-hover text-slate-200 text-xs font-medium rounded-xl px-3 py-2 border border-studio-border focus:outline-none focus:border-emerald-500 transition cursor-pointer">
+          <option value="start">Starting Position</option>
+          <option value="najdorf">Sicilian Defense: Najdorf</option>
+          <option value="qgd">Queen's Gambit Declined</option>
+          <option value="ruylopez">Ruy Lopez: Morphy Defense</option>
+          <option value="immortal">Immortal Game (1851) Midgame</option>
+          <option value="mate3">Tactical Puzzle: Mate in 3</option>
+        </select>
+
+        <!-- Engine Status Pill -->
+        <div id="engine-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-studio-card border border-studio-border text-xs font-mono">
+          <span id="engine-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="engine-status-text" class="text-slate-300">Initializing Stockfish...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Non-Blocking Notification Banner -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div id="position-image-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+    <div class="min-h-full flex items-center justify-center">
+      <section class="w-full max-w-xl bg-studio-panel border border-studio-border rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div><h2 class="text-base font-bold text-white">Import Position from Image</h2><p class="text-xs text-slate-400 mt-1">Upload a chess screenshot or a flat 2D chess diagram. Recognition runs locally in your browser.</p></div>
+          <button id="btn-close-image-import" class="px-2.5 py-1.5 rounded-lg bg-studio-card border border-studio-border text-slate-300 text-xs">Close</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-choose-chess-image" class="px-3 py-2.5 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-slate-200 text-xs font-semibold">Choose Screenshot</button>
+          <button id="btn-camera-chess-image" class="px-3 py-2.5 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-slate-200 text-xs font-semibold">Take Photo</button>
+        </div>
+        <input id="chess-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" class="hidden" />
+        <input id="chess-image-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+        <div id="chess-image-preview-wrap" class="hidden rounded-xl border border-studio-border bg-studio-bg p-2">
+          <img id="chess-image-preview" alt="Selected chess position" class="max-h-64 w-full object-contain rounded-lg" />
+        </div>
+        <div class="rounded-xl bg-studio-bg border border-studio-border p-3 space-y-2">
+          <label for="image-side-to-move" class="block text-xs font-semibold text-slate-300">Who plays next?</label>
+          <select id="image-side-to-move" class="w-full bg-studio-card border border-studio-border rounded-lg px-3 py-2 text-sm text-white">
+            <option value="w">White to move</option>
+            <option value="b">Black to move</option>
+          </select>
+          <p class="text-[10px] text-slate-500">A screenshot does not reliably contain turn information. Choose the correct side before importing.</p>
+        </div>
+        <div id="image-scan-status" class="text-xs text-slate-400" aria-live="polite">Choose an image to begin.</div>
+        <div id="image-scan-confidence" class="hidden text-xs rounded-lg p-2.5 bg-studio-card border border-studio-border"></div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button id="btn-scan-chess-image" disabled class="flex-1 px-3 py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold">Scan Image</button>
+          <button id="btn-confirm-image-position" disabled class="flex-1 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-bold">Load into Editor</button>
+        </div>
+        <p class="text-[10px] text-slate-500">Best results come from straight, 2D screenshots (including Chess.com and Lichess). Angled photographs and unusual 3D piece sets may not scan correctly. Every imported position opens in the editor first so you can remove or replace incorrectly detected pieces before analysis.</p>
+      </section>
+    </div>
+  </div>
+
+  <section id="practice-library" class="hidden max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-5"><div class="bg-white border border-studio-border rounded-2xl p-4 sm:p-5 shadow-sm"><div class="mb-4"><p class="text-xs uppercase tracking-widest text-amber-800 font-bold">Training library</p><h2 class="text-xl font-bold text-studio-text mt-1">Openings, Endgames & Checkmates</h2><p class="text-sm text-slate-500 mt-1">Learn openings from the standard starting position with Stockfish. Study endgames and checkmate patterns through positions and examples from real games.</p></div><div class="flex flex-wrap gap-2 mb-4"><a class="sv-library-tab" data-category="openings" href="openings.html">Openings</a><a class="sv-library-tab" data-category="endgames" href="endgames.html">Endgames</a><a class="sv-library-tab" data-category="checkmates" href="checkmates.html">Checkmates</a></div><div id="practice-library-content" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div></div></section>
+  <!-- Main Workspace -->
+  <main id="main-workspace" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT/CENTER: Evaluation Bar + Chessboard + Board Controls (7 cols on lg) -->
+    <section class="lg:col-span-7 flex flex-col items-center">
+      <!-- Top Player Bar (Black when unflipped) -->
+      <div class="w-full max-w-[640px] flex items-center justify-between mb-2 px-1">
+        <div class="flex items-center gap-2.5">
+          <div id="top-player-avatar" class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300">
+            ♟
+          </div>
+          <div>
+            <div id="top-player-name" class="text-xs sm:text-sm font-semibold text-slate-200">Black</div>
+            <div id="top-captured" class="text-[11px] text-slate-400 font-mono h-4"></div>
+          </div>
+        </div>
+        <div id="turn-indicator" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-studio-panel border border-studio-border text-emerald-400">
+          White to move
+        </div>
+      </div>
+
+      <!-- Board + Vertical Eval Bar Container -->
+      <div class="w-full max-w-[640px] flex items-stretch gap-2.5 sm:gap-3">
+        <!-- Vertical Evaluation Bar -->
+        <div id="eval-bar-container" class="w-11 sm:w-12 rounded-xl overflow-hidden bg-[#1b1f27] border border-studio-border relative flex flex-col justify-between shadow-inner shrink-0" title="Stockfish Position Evaluation">
+          <!-- Black fill background is the container; White fill rises from bottom (or top when flipped) -->
+          <div id="eval-white-bar" class="w-full bg-[#f1f5f9] absolute bottom-0 left-0 right-0" style="height: 50%;"></div>
+          <!-- Center 0.00 equilibrium tick -->
+          <div class="w-full h-[2px] bg-emerald-500/70 absolute top-1/2 -translate-y-1/2 z-10"></div>
+          <!-- Score Label Top (Black Advantage) -->
+          <span id="eval-label-top" class="relative z-10 w-full text-[11px] font-mono font-bold text-center pt-1.5 text-slate-200 tracking-tight whitespace-nowrap"></span>
+          <!-- Score Label Bottom (White Advantage) -->
+          <span id="eval-label-bottom" class="relative z-10 w-full text-[11px] font-mono font-bold text-center pb-1.5 text-slate-900 tracking-tight whitespace-nowrap">0.0</span>
+        </div>
+
+        <!-- Square Responsive Chessboard Wrapper -->
+        <div id="board-aspect-wrapper" class="relative flex-1 aspect-square rounded-xl overflow-hidden shadow-2xl shadow-black/60 border-2 border-studio-border bg-studio-panel">
+          <!-- 8x8 Grid of Squares -->
+          <div id="chessboard-grid" class="w-full h-full grid grid-cols-8 grid-rows-8"></div>
+
+          <!-- Top-3 Stockfish Candidate Arrows Overlay (SVG) -->
+          <svg id="arrows-svg" viewBox="0 0 800 800" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+
+          <!-- Promotion Choice Overlay Modal (when pawn reaches 8th/1st rank) -->
+          <div id="promotion-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-xs z-30 flex items-center justify-center">
+            <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-2xl text-center">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Promote Pawn To</p>
+              <div id="promotion-options" class="flex items-center gap-3"></div>
+            </div>
+          </div>
+
+          <!-- Game Over Banner Overlay -->
+          <div id="gameover-banner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-studio-panel/95 backdrop-blur-md border border-emerald-500/40 rounded-2xl px-5 py-3 shadow-2xl flex items-center gap-4 whitespace-nowrap">
+            <div>
+              <div id="gameover-title" class="text-sm font-bold text-white">Checkmate!</div>
+              <div id="gameover-subtitle" class="text-xs text-slate-400">White wins the game</div>
+            </div>
+            <button id="gameover-reset-btn" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer">
+              New Game
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section id="board-editor-panel" class="hidden w-full max-w-[640px] mt-3 bg-studio-panel border border-sky-500/40 rounded-2xl p-3 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-xs font-bold uppercase tracking-wider text-sky-300">Position Builder</h3><p class="text-[10px] text-slate-400 mt-1">Choose a piece to place or select Erase to remove a piece. Imported positions are loaded here so you can correct them before analysis.</p></div><label class="text-[11px] text-slate-300 flex items-center gap-2">Side to move <select id="editor-side-to-move" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1"><option value="w">White</option><option value="b">Black</option></select></label></div>
+        <div id="editor-piece-palette" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><p id="editor-validation" class="text-[11px] text-amber-300">Place exactly one king for each side. Promoted pieces are allowed; pawns cannot be placed on the first or eighth rank.</p><button id="btn-editor-clear" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-semibold">Clear board</button></div>
+      </section>
+
+      <!-- Bottom Player Bar (White when unflipped) -->
+      <div class="w-full max-w-[640px] flex items-center justify-between mt-2 px-1">
+        <div class="flex items-center gap-2.5">
+          <div id="bottom-player-avatar" class="w-7 h-7 rounded-lg bg-slate-200 border border-slate-300 flex items-center justify-center text-xs font-bold text-slate-900">
+            ♙
+          </div>
+          <div>
+            <div id="bottom-player-name" class="text-xs sm:text-sm font-semibold text-slate-200">White</div>
+            <div id="bottom-captured" class="text-[11px] text-slate-400 font-mono h-4"></div>
+          </div>
+        </div>
+        <div id="game-fen-badge" class="text-[11px] font-mono text-slate-500 truncate max-w-[200px] sm:max-w-[300px]" title="Current FEN">
+          rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR
+        </div>
+      </div>
+
+      <!-- Board Action Controls Bar -->
+      <div class="w-full max-w-[640px] mt-3 bg-studio-panel border border-studio-border rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-first" title="First Move" class="p-2.5 rounded-xl bg-studio-card hover:bg-studio-hover text-slate-300 hover:text-white transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+          </button>
+          <button id="btn-prev" title="Previous Move (Left Arrow)" class="p-2.5 rounded-xl bg-studio-card hover:bg-studio-hover text-slate-300 hover:text-white transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="btn-next" title="Next Move (Right Arrow)" class="p-2.5 rounded-xl bg-studio-card hover:bg-studio-hover text-slate-300 hover:text-white transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button id="btn-last" title="Latest Move" class="p-2.5 rounded-xl bg-studio-card hover:bg-studio-hover text-slate-300 hover:text-white transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Toggle Top-3 Arrows -->
+          <button id="btn-toggle-arrows" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/25 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+            <span id="arrows-btn-label">Arrows: ON</span>
+          </button>
+
+          <!-- Flip Board -->
+          <button id="btn-flip" title="Flip Board Orientation" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-hover text-slate-200 text-xs font-medium border border-studio-border transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+            <span>Flip</span>
+          </button>
+
+          <!-- Dedicated legal board editor -->
+          <button id="btn-import-image" title="Recognise a chess position from a screenshot" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 text-xs font-semibold border border-violet-500/40 transition cursor-pointer"><span>Import Image</span></button>
+          <button id="btn-edit-board" title="Enter legal board editing mode" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold border border-sky-500/40 transition cursor-pointer"><span>Edit Board</span></button>
+          <button id="btn-apply-board-edit" title="Analyse the edited position" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold border border-emerald-400 transition cursor-pointer"><span>Analyse Position</span></button>
+          <button id="btn-cancel-board-edit" title="Discard board edits" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-rose-500/20 text-slate-300 text-xs font-medium border border-studio-border transition cursor-pointer"><span>Cancel</span></button>
+
+          <!-- Reset Board -->
+          <button id="btn-reset" title="Reset Starting Position" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-rose-500/20 text-slate-200 hover:text-rose-300 text-xs font-medium border border-studio-border hover:border-rose-500/40 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Top 3 Best Moves Engine Panel, Game Modes, Move History & FEN/PGN (5 cols on lg) -->
+    <aside class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Mode & Engine Depth Controls Card -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Studio Mode</span>
+          <!-- Depth Control -->
+          <div class="flex items-center gap-2">
+            <label for="depth-slider" class="text-xs text-slate-400">Depth:</label>
+            <input id="depth-slider" type="range" min="10" max="20" value="15" class="w-20 sm:w-24" />
+            <span id="depth-value" class="text-xs font-mono font-bold text-emerald-400 w-5 text-right">15</span>
+          </div>
+        </div>
+
+        <!-- Mode Selector Segmented Buttons -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-studio-bg border border-studio-border">
+          <button id="mode-analysis" class="py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 shadow transition cursor-pointer">
+            Analysis Board
+          </button>
+          <button id="mode-play" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+            Play vs Stockfish
+          </button>
+        </div>
+
+        <!-- Play vs Stockfish Sub-options (Hidden in Analysis Mode) -->
+        <div id="play-vs-options" class="hidden mt-3 pt-3 border-t border-studio-border flex items-center justify-between gap-2">
+          <span class="text-xs text-slate-300 font-medium">You play as:</span>
+          <div class="flex items-center gap-1.5">
+            <button id="play-as-white" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-900 border border-white cursor-pointer">
+              ♔ White
+            </button>
+            <button id="play-as-black" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-studio-card text-slate-300 border border-studio-border hover:bg-studio-hover cursor-pointer">
+              ♚ Black
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP 3 BEST MOVES LIVE ANALYSIS PANEL -->
+      <div id="top3-analysis-panel" class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h2 class="text-sm font-bold text-white tracking-tight">Top 3 Best Moves</h2>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+            <span id="live-depth-badge" class="px-2 py-0.5 rounded bg-studio-card border border-studio-border">Depth 0/15</span>
+            <span id="live-nps-badge" class="hidden sm:inline px-2 py-0.5 rounded bg-studio-card border border-studio-border">MultiPV 3</span>
+          </div>
+        </div>
+
+        <!-- 3 Candidate Move Cards Container -->
+        <div id="top3-moves-list" class="flex flex-col gap-2.5">
+          <!-- Populated dynamically by JS -->
+          <div class="p-3.5 rounded-xl bg-studio-card/70 border border-studio-border animate-pulse text-xs text-slate-400 font-mono">
+            Calculating top 3 candidate lines...
+          </div>
+        </div>
+
+        <p class="mt-2.5 text-[11px] text-slate-500 flex items-center justify-between">
+          <span>Click any candidate move to play it on the board</span>
+          <span class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></i>#1</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-400 inline-block"></i>#2</span>
+            <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-400 inline-block"></i>#3</span>
+          </span>
+        </p>
+      </div>
+
+      <!-- OPENING IDENTIFICATION -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Opening Identification</h3>
+          <span id="opening-eco" class="text-[11px] font-mono text-emerald-400">—</span>
+        </div>
+        <p id="opening-name" class="text-sm font-semibold text-white">Starting position</p>
+        <p id="opening-detail" class="mt-1 text-[11px] text-slate-500">Identifying opening…</p>
+      </div>
+
+      <!-- CHECKMATE PATTERN IDENTIFICATION -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Checkmate Pattern</h3>
+          <span id="mate-pattern-status" class="text-[10px] font-mono text-slate-500">INACTIVE</span>
+        </div>
+        <p id="mate-pattern-name" class="text-sm font-semibold text-white">No checkmate yet</p>
+        <p id="mate-pattern-detail" class="mt-1 text-[11px] text-slate-500">Play through a game to identify the mating pattern when the game ends.</p>
+      </div>
+
+      <!-- MOVE HISTORY & CLASSIFICATION TABLE -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg flex flex-col">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Move History & Accuracy</h3>
+          <span id="move-count-badge" class="text-[11px] font-mono text-slate-400">0 plies</span>
+          <button id="btn-return-review-history" onclick="returnToReviewHistory()" class="hidden px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[10px] font-semibold">Return to reviewed game</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p class="text-[10px] text-slate-500">Use Edit Board beside the chessboard to create a legal position from the current board.</p>
+        </div>
+        <div id="move-history-scroll" class="max-h-[210px] overflow-y-auto rounded-xl bg-studio-bg border border-studio-border divide-y divide-studio-border/50 font-mono text-xs">
+          <div class="p-4 text-center text-slate-500 font-sans text-xs">
+            Make a move on the board or select a candidate line to begin analysis.
+          </div>
+        </div>
+      </div>
+
+      <section id="game-review-panel" class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg space-y-3"><div><h2 class="text-sm font-bold">Chess.com Game Review</h2><p class="text-xs text-slate-500">Paste or upload a completed game's PGN for a move-by-move Stockfish review.</p></div><textarea id="game-review-pgn" rows="4" class="w-full rounded-xl border px-3 py-2 text-xs font-mono" placeholder="Paste Chess.com PGN here..."></textarea><div class="flex gap-2 flex-wrap"><label class="px-3 py-2 rounded-lg border text-xs cursor-pointer">Upload PGN<input id="game-review-file" type="file" accept=".pgn,.txt" class="hidden"></label><button id="btn-run-game-review" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Review complete game</button><span id="game-review-progress" class="text-xs text-slate-500"></span></div><div id="game-review-report" class="hidden space-y-3"></div><p class="text-[10px] text-slate-500">Uses cloud Stockfish evaluations for every position. Accuracy is an approximate StockfishVision estimate, not Chess.com's official accuracy.</p></section>
+      <!-- FEN / PGN IMPORT & EXPORT ACCORDION -->
+      <div id="fen-pgn-panel" class="bg-studio-panel border border-studio-border rounded-2xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">FEN / PGN Position Loader</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-copy-fen" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-hover text-[11px] font-mono text-slate-300 border border-studio-border transition cursor-pointer">
+              Copy FEN
+            </button>
+            <button id="btn-copy-pgn" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-hover text-[11px] font-mono text-slate-300 border border-studio-border transition cursor-pointer">
+              Copy PGN
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="fen-pgn-input" type="text" placeholder="Paste FEN or PGN string here..." class="flex-1 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
+          <button id="btn-load-fen-pgn" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer shrink-0">
+            Load
+          </button>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  
+</body>
+</html>
