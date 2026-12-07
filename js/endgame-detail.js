@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  document.getElementById("endgame-lesson-description").textContent=lesson.description;
  const input=document.getElementById("fen-pgn-input");
  if(input)input.value=lesson.fen;
+ window.StockfishVisionEndgame={restart(){if(window.StockfishVisionOpening)window.StockfishVisionOpening.loadPgn(lesson.fen);}};
  if(window.StockfishVisionOpening)window.StockfishVisionOpening.loadPgn(lesson.fen);
  else if(input)document.getElementById("btn-load-fen-pgn")?.click();
 });
