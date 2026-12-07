@@ -35,7 +35,7 @@ function initEngine(){try{const src="https://cdnjs.cloudflare.com/ajax/libs/stoc
 function setup(){
  $("game-title").textContent=game.title;$("game-subtitle").textContent=game.description;
  $("game-meta").innerHTML=['Pattern: '+game.pattern,'Result: '+game.result,game.event].map(x=>'<span class="replay-chip">'+x+'</span>').join("");
- $("game-info").innerHTML='<div><strong>White:</strong> '+game.white+'</div><div><strong>Black:</strong> '+game.black+'</div><div><strong>Event / date:</strong> '+game.event+'</div><div><strong>Result:</strong> '+game.result+'</div><div><strong>Replay starts:</strong> '+'Five full moves before the final checkmate</div>';
+ $("game-info").innerHTML='<div><strong>White:</strong> '+game.white+'</div><div><strong>Black:</strong> '+game.black+'</div><div><strong>Event / date:</strong> '+game.event+'</div><div><strong>Result:</strong> '+game.result+'</div><div><strong>Replay starts:</strong> Five full moves before the final checkmate</div>';
  $("game-source").href=game.source;
  $("btn-prev").addEventListener("click",()=>setPosition(ply-1));$("btn-next").addEventListener("click",()=>{if(ply<moves.length){setPosition(ply+1);$("move-score").textContent="Historical move: "+moves[ply-1].san;}});$("btn-restart").addEventListener("click",()=>setPosition(startPly));
  $("btn-try").addEventListener("click",()=>{tryMode=!tryMode;attempt=null;view=new Chess(positions[ply].fen());selected=null;targets=[];$("btn-try").textContent=tryMode?"Cancel try mode":"Enable attempt";$("try-result").textContent=tryMode?"Try mode enabled. Select a piece, then its destination square.":"Try mode is off.";renderBoard();});
