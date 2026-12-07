@@ -182,3 +182,25 @@ body[data-page="opening-detail"] #preset-select,body[data-page="opening-detail"]
 body[data-page="opening-detail"] #main-workspace .board-action-controls{justify-content:center}
 body[data-page="opening-detail"] #main-workspace .board-action-controls button{display:none!important}
 body[data-page="opening-detail"] #main-workspace .board-action-controls #btn-flip{display:inline-flex!important}
+
+/* Curated opening replay: ten fixed plies, no engine recommendations. */
+body[data-page="opening-detail"] #top3-analysis-panel,
+body[data-page="opening-detail"] #engine-status-pill,
+body[data-page="opening-detail"] #preset-select,
+body[data-page="opening-detail"] #eval-bar-container,
+body[data-page="opening-detail"] #fen-pgn-panel,
+body[data-page="opening-detail"] #move-history-scroll,
+body[data-page="opening-detail"] #turn-indicator{display:none!important}
+body[data-page="opening-detail"] #main-workspace .board-action-controls button{display:inline-flex!important}
+body[data-page="opening-detail"] #main-workspace .board-action-controls #btn-flip,
+body[data-page="opening-detail"] #main-workspace .board-action-controls #btn-toggle-arrows{display:none!important}
+body[data-page="opening-detail"] #main-workspace #chessboard-grid{pointer-events:none}
+.opening-replay-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding:11px 13px;border-radius:10px;background:#f7f1e9;color:#603813;font-size:12px}
+.opening-replay-status span{color:#806c58;font-size:11px}
+.opening-move-list{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.opening-move-row{display:grid;grid-template-columns:30px 64px 64px minmax(0,1fr);align-items:center;gap:7px;padding:7px 8px;border:1px solid #eee6dc;border-radius:10px;background:#fff}
+.opening-move-number{font-size:11px;color:#927c67;font-weight:700}
+.opening-move-chip{padding:7px 8px;border-radius:7px;background:#f3eee7;color:#49301b;font-size:12px;font-weight:800;text-align:center}
+.opening-move-chip.active{background:#603813;color:#fff}
+.opening-move-note{font-size:10px;color:#746b62;line-height:1.35}
+@media(max-width:540px){.opening-move-row{grid-template-columns:23px 52px 52px minmax(0,1fr);gap:5px;padding:6px}.opening-move-note{font-size:9px}}
