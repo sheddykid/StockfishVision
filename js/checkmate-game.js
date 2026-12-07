@@ -26,6 +26,19 @@ const PIECE_SVGS = {
     };
 
     // Famous Preset Positions for quick testing
+function animateBoardMove(from,to){
+ const source=$("chessboard-grid").querySelector('[data-square="'+from+'"]');
+ if(!source)return;
+ const sr=source.getBoundingClientRect(),start={x:sr.left+sr.width/2,y:sr.top+sr.height/2};
+ renderBoard();
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const target=$("chessboard-grid").querySelector('[data-square="'+to+'"]');
+ const piece=target&&target.querySelector('.chess-piece');
+ if(!piece)return;
+ const tr=target.getBoundingClientRect(),dx=start.x-(tr.left+tr.width/2),dy=start.y-(tr.top+tr.height/2);
+ if(Math.abs(dx)+Math.abs(dy)<1)return;
+ piece.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.96)'},{transform:'translate(0,0) scale(1)'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+}
 function renderBoard(){
  const board=view.board(),last=ply?moves[ply-1]:null;let html="";
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
@@ -47,9 +60,9 @@ function renderBoard(){
 }
 function renderMoveList(){let html="";for(let i=0;i<moves.length;i+=2){html+='<div><span>'+(Math.floor(i/2)+1)+'.</span> <button data-ply="'+(i+1)+'" class="'+(ply===i+1?"current":"")+'">'+moves[i].san+'</button> '+(moves[i+1]?'<button data-ply="'+(i+2)+'" class="'+(ply===i+2?"current":"")+'">'+moves[i+1].san+'</button>':"")+'</div>';}$("move-list").innerHTML=html;$("move-list").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.ply);if(n<startPly)return;attempt=null;tryMode=false;ply=n;view=new Chess(positions[ply].fen());renderBoard();analyse();}));}
 function onSquare(sq){if(!tryMode||attempt||ply>=moves.length)return;const piece=view.get(sq);if(!selected){if(piece&&piece.color===view.turn()){selected=sq;targets=view.moves({square:sq,verbose:true}).map(m=>m.to);renderBoard();}return;}
- let move=null;try{move=view.move({from:selected,to:sq,promotion:"q"});}catch(e){}if(!move&&piece&&piece.color===view.turn()){selected=sq;targets=view.moves({square:sq,verbose:true}).map(m=>m.to);renderBoard();return;}if(move){attempt={san:move.san,fen:view.fen(),move};selected=null;targets=[];$("try-result").textContent="Your move: "+move.san+". Stockfish is evaluating your position. Reveal the historical move when ready.";$("replay-status").textContent="Attempt recorded. The original historical line has not been changed.";renderBoard();analyse();}else{selected=null;targets=[];renderBoard();}}
-function setPosition(n){ply=Math.max(startPly,Math.min(moves.length,n));view=new Chess(positions[ply].fen());attempt=null;selected=null;targets=[];tryMode=false;$("btn-try").textContent="Enable attempt";$("try-result").textContent="Try mode is off. The original game remains unchanged.";$("move-score").textContent=ply===startPly?"Starting position: five full moves remain before the final mating move.": "Position after "+moves[ply-1].san+".";renderBoard();analyse();}
-function reveal(){if(!attempt)return;const actual=moves[ply],userMove=attempt.san;view=new Chess(positions[ply+1].fen());ply++;attempt=null;tryMode=false;$("btn-try").textContent="Enable attempt";$("try-result").innerHTML='<strong>Your move:</strong> '+userMove+' · <strong>Historical move:</strong> '+actual.san+'.';$("replay-status").textContent="Historical move revealed. Continue to follow the original score.";renderBoard();$("move-score").textContent="You played "+userMove+"; the recorded game continued with "+actual.san+".";analyse();}
+ let move=null;try{move=view.move({from:selected,to:sq,promotion:"q"});}catch(e){}if(!move&&piece&&piece.color===view.turn()){selected=sq;targets=view.moves({square:sq,verbose:true}).map(m=>m.to);renderBoard();return;}if(move){attempt={san:move.san,fen:view.fen(),move};selected=null;targets=[];$("try-result").textContent="Your move: "+move.san+". Stockfish is evaluating your position. Reveal the historical move when ready.";$("replay-status").textContent="Attempt recorded. The original historical line has not been changed.";animateBoardMove(move.from,move.to);analyse();}else{selected=null;targets=[];renderBoard();}}
+function setPosition(n){const next=Math.max(startPly,Math.min(moves.length,n)),previous=ply;attempt=null;selected=null;targets=[];tryMode=false;$("btn-try").textContent="Enable attempt";$("try-result").textContent="Try mode is off. The original game remains unchanged.";const transition=Math.abs(next-previous)===1?(next>previous?moves[previous]:moves[previous-1]):null;ply=next;view=new Chess(positions[ply].fen());$("move-score").textContent=ply===startPly?"Starting position: five full moves remain before the final mating move.": "Position after "+moves[ply-1].san+".";if(transition)animateBoardMove(next>previous?transition.from:transition.to,next>previous?transition.to:transition.from);else renderBoard();analyse();}
+function reveal(){if(!attempt)return;const actual=moves[ply],userMove=attempt.san;view=new Chess(positions[ply+1].fen());ply++;attempt=null;tryMode=false;$("btn-try").textContent="Enable attempt";$("try-result").innerHTML='<strong>Your move:</strong> '+userMove+' · <strong>Historical move:</strong> '+actual.san+'.';$("replay-status").textContent="Historical move revealed. Continue to follow the original score.";animateBoardMove(actual.from,actual.to);$("move-score").textContent="You played "+userMove+"; the recorded game continued with "+actual.san+".";analyse();}
 function analyse(){
  const fen=view.fen();analysisFen=fen;engineLines=[];$("engine-lines").innerHTML='<div class="replay-topline">Analysing current position…</div>';
  if(worker&&engineReady){worker.postMessage("stop");worker.postMessage("setoption name MultiPV value 3");worker.postMessage("position fen "+fen);worker.postMessage("go depth 14");return;}
