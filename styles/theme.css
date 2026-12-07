@@ -230,3 +230,8 @@ body[data-page="endgame-detail"] #main-workspace #btn-import-image,
 body[data-page="endgame-detail"] #main-workspace #btn-edit-board{display:none!important}
 body[data-page="endgame-detail"] #main-workspace #top3-analysis-panel{display:block!important}
 body[data-page="endgame-detail"] #main-workspace #top3-moves-list{min-height:110px}
+
+/* Endgame play mode: hide all candidate lines while Stockfish is thinking/moving. */
+body[data-page="endgame-detail"].endgame-engine-turn #top3-analysis-panel{display:none!important}
+body[data-page="endgame-detail"] #top3-analysis-panel[aria-hidden="true"]{display:none!important}
+body[data-page="endgame-detail"] #main-workspace #move-history-scroll{display:none!important}
