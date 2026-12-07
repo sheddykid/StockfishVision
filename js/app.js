@@ -1486,11 +1486,12 @@
     function jumpToMove(index, animatedStep = false, skipAnalysis = false) {
       if (index < -1 || index >= state.history.length) return;
       const previousIndex = state.viewIndex;
+      if (!animatedStep) historyJumpToken++;
 
       // Long jumps (move-list selection, First/Last) replay every intervening
       // ply so pieces never teleport across the board.
       if (!animatedStep && Math.abs(index - previousIndex) > 1) {
-        const token = ++historyJumpToken;
+        const token = historyJumpToken;
         const target = index;
         (async () => {
           while (state.viewIndex !== target) {
