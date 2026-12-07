@@ -576,6 +576,7 @@
     }
 
     async function analyzeCurrentPosition() {
+      if (document.body.dataset.page === 'opening-detail') { clearArrowsSvg(); return; }
       const fen = state.game.fen();
       identifyOpening(fen);
       updateMatePattern();
@@ -2389,6 +2390,6 @@
     window.addEventListener('DOMContentLoaded', () => {
       bindUIEvents();
       renderBoard();
-      initStockfishEngine();
+      if (document.body.dataset.page !== 'opening-detail') initStockfishEngine();
     });
   
