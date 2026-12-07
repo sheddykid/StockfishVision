@@ -29,9 +29,9 @@
 
   <!-- Top Navigation Header -->
   <header class="border-b border-studio-border bg-studio-panel/90 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="sv-header-inner max-w-[1440px] mx-auto px-4 py-3 grid grid-cols-[44px_1fr_auto] items-center gap-3 relative">
       <!-- Brand Identity -->
-      <div class="flex items-center gap-3">
+      <div class="sv-brand flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
           <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
             <path d="M19 22H5v-2h14v2M17.16 8.26A4.96 4.96 0 0 0 19 4.5C19 2.57 17.43 1 15.5 1c-1.15 0-2.17.56-2.81 1.42L10.5 5.34 8.31 2.42A3.49 3.49 0 0 0 5.5 1C3.57 1 2 2.57 2 4.5c0 1.54.73 2.91 1.84 3.76L2 18h20l-4.84-9.74Z"/>
@@ -385,6 +385,6 @@
   </main>
 
   
-<script>(()=>{const o=document.getElementById("sidebar-open"),c=document.getElementById("sidebar-close"),p=document.getElementById("app-sidebar"),b=document.getElementById("sidebar-backdrop");if(!o||!c||!p||!b)return;const set=v=>{p.classList.toggle("open",v);b.hidden=!v;document.body.classList.toggle("sidebar-open",v);p.setAttribute("aria-hidden",String(!v));o.setAttribute("aria-expanded",String(v));};o.addEventListener("click",()=>set(true));c.addEventListener("click",()=>set(false));b.addEventListener("click",()=>set(false));document.addEventListener("keydown",e=>{if(e.key==="Escape")set(false)});const a=p.querySelector('[data-page="'+document.body.dataset.page+'"]');if(a)a.classList.add("active");})();</script>
+<script>(()=>{const o=document.getElementById("sidebar-open"),c=document.getElementById("sidebar-close"),p=document.getElementById("app-sidebar"),b=document.getElementById("sidebar-backdrop");if(!o||!c||!p||!b)return;const set=v=>{p.classList.toggle("open",v);b.hidden=!v;document.body.classList.toggle("sidebar-open",v);p.setAttribute("aria-hidden",String(!v));o.setAttribute("aria-expanded",String(v));};o.addEventListener("click",()=>set(true));c.addEventListener("click",()=>set(false));b.addEventListener("click",()=>set(false));document.addEventListener("keydown",e=>{if(e.key==="Escape")set(false)});document.addEventListener("pointerdown",e=>{if(!b.hidden&&!p.contains(e.target)&&!o.contains(e.target))set(false)});const a=p.querySelector('[data-page="'+document.body.dataset.page+'"]');if(a)a.classList.add("active");})();</script>
 </body>
 </html>
