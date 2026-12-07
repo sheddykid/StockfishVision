@@ -1,45 +1,56 @@
 (()=>{
-const lessons={
-"kings-pawn":{title:"King’s Pawn Opening",description:"Begin with 1.e4. White claims central space; Black must choose a sound response.",white:[],black:["e4"]},
-"vienna":{title:"Vienna Game",description:"The Vienna begins 1.e4 e5 2.Nc3. Study the best continuation for each side.",white:["e4","e5"],black:["e4","e5","Nc3"]},
-"caro-kann":{title:"Caro-Kann Defence",description:"The Caro-Kann begins 1.e4 c6. Learn Black’s setup and White’s strongest continuation.",white:["e4","c6"],black:["e4"]},
-"sicilian":{title:"Sicilian Defence",description:"The Sicilian begins 1.e4 c5, creating an asymmetrical fight for the centre.",white:["e4","c5"],black:["e4"]},
-"kings-gambit":{title:"King’s Gambit",description:"After 1.e4 e5, White can offer the f-pawn with 2.f4.",white:["e4","e5"],black:["e4","e5","f4"]},
-"queens-gambit":{title:"Queen’s Gambit",description:"The Queen’s Gambit starts 1.d4 d5 2.c4, challenging Black’s central pawn.",white:["d4","d5"],black:["d4","d5","c4"]},
-"ruy-lopez":{title:"Ruy Lopez",description:"The Spanish opening follows 1.e4 e5 2.Nf3 Nc6 3.Bb5.",white:["e4","e5","Nf3","Nc6"],black:["e4","e5","Nf3","Nc6","Bb5"]},
-"kings-indian":{title:"King’s Indian Defence",description:"A hypermodern defence built around ...Nf6, ...g6 and a kingside fianchetto.",white:["d4","Nf6","c4","g6"],black:["d4"]}
-};
-let observer;
-function fenFor(moves){const game=new Chess();for(const move of moves){if(!game.move(move,{sloppy:true}))throw new Error("Invalid opening line: "+move);}return game.fen();}
-function showBestMove(){
- const list=document.getElementById("top3-moves-list");
- const card=list&&list.querySelector('[data-rank="1"]');
- if(!card)return;
- const lines=card.innerText.split("\n").map(s=>s.trim()).filter(Boolean);
- const san=lines.find(s=>/^[KQRBN]?[a-h1-8x=+#-]+$/.test(s))||lines[1]||"Best move found";
- document.getElementById("opening-best-move").textContent=san;
+const lessons=[{"slug":"kings-pawn","title":"King’s Pawn Opening","desc":"A classical open-game example beginning with 1.e4 e5 and rapid piece development.","moves":["e4","e5","Nf3","Nc6","Bc4","Bc5","d3","Nf6","Nc3","d6"],"notes":["Claims central space","Mirrors the central pawn","Develops and attacks e5","Develops and supports e5","Develops the bishop toward f7","Develops the bishop actively","Supports the centre","Develops and pressures e4","Develops another piece","Supports the centre and prepares development"]},{"slug":"vienna","title":"Vienna Game","desc":"Vienna Gambit main line: White builds an active centre while Black counters with ...d5.","moves":["e4","e5","Nc3","Nf6","f4","d5","fxe5","Nxe4","Nf3","Nc6"],"notes":["Claims the centre","Occupies the centre","Develops the queen’s knight","Develops and attacks e4","Offers the f-pawn to challenge e5","Strikes back in the centre","Captures the e5 pawn","Recaptures in the centre","Develops and attacks the knight on e4","Develops and supports the centre"]},{"slug":"caro-kann","title":"Caro-Kann Defence","desc":"Classical Variation: Black supports ...d5 with the c-pawn and develops the light-squared bishop before ...e6.","moves":["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5","Ng3","Bg6"],"notes":["Claims central space","Prepares ...d5","Builds a second central pawn","Challenges e4","Develops and supports e4","Captures the e4 pawn","Recaptures in the centre","Develops the bishop outside the pawn chain","Attacks the bishop","Retreats while preserving the bishop"]},{"slug":"sicilian","title":"Sicilian Defence","desc":"Najdorf Variation: Black creates an asymmetrical centre and prepares queenside expansion with ...a6.","moves":["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6"],"notes":["Claims central space","Challenges d4 from the flank","Prepares the central break d4","Supports the centre and opens the f8-bishop","Opens the centre","Exchanges the c-pawn for the d-pawn","Recaptures centrally","Develops and attacks e4","Develops and reinforces e4","Controls b5 and prepares ...b5"]},{"slug":"kings-gambit","title":"King’s Gambit","desc":"King’s Gambit Accepted: White sacrifices the f-pawn for rapid development and attacking chances.","moves":["e4","e5","f4","exf4","Nf3","g5","h4","g4","Ne5","Nf6"],"notes":["Claims the centre","Mirrors the central pawn","Offers the f-pawn to open lines","Accepts the gambit pawn","Develops and prepares to castle","Tries to hold the extra pawn","Challenges the g-pawn chain","Advances and attacks the knight","Moves the knight to an active central square","Develops and challenges the knight"]},{"slug":"queens-gambit","title":"Queen’s Gambit","desc":"Queen’s Gambit Declined: Black reinforces the d5-pawn and both sides develop toward the centre.","moves":["d4","d5","c4","e6","Nc3","Nf6","Bg5","Be7","e3","O-O"],"notes":["Claims central space","Mirrors the central pawn","Offers the c-pawn to challenge d5","Supports d5","Develops and adds pressure to d5","Develops and supports the centre","Pins the f6-knight","Develops and prepares to castle","Supports d4 and opens the bishop","Castles to safety"]},{"slug":"ruy-lopez","title":"Ruy Lopez","desc":"Morphy Defence, Closed Ruy Lopez setup: White develops with pressure on the c6-knight.","moves":["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7"],"notes":["Claims the centre","Mirrors the central pawn","Attacks e5 and develops","Defends e5","Pins the knight defending e5","Challenges the bishop","Retreats while maintaining the pin","Develops and attacks e4","Secures the king","Develops and prepares to castle"]},{"slug":"kings-indian","title":"King’s Indian Defence","desc":"Classical setup: Black fianchettoes the bishop, challenges the centre and castles kingside.","moves":["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","Nf3","O-O"],"notes":["Claims central space","Develops and attacks e4","Controls more central space","Prepares the bishop fianchetto","Develops and supports the centre","Fianchettoes the bishop on the long diagonal","Builds a broad pawn centre","Supports the centre and opens the bishop","Develops and prepares to castle","Secures the king"]}];
+let active=null;
+const $=id=>document.getElementById(id);
+function renderMoveList(){
+ const host=$("opening-move-list");
+ host.innerHTML=active.moves.reduce((html,san,i)=>{
+  if(i%2===0)html+='<div class="opening-move-row"><span class="opening-move-number">'+(Math.floor(i/2)+1)+'.</span><button data-ply="'+i+'" class="opening-move-chip white">'+san+'</button>';
+  else html+='<button data-ply="'+i+'" class="opening-move-chip black">'+san+'</button><span class="opening-move-note">'+active.notes[i]+'</span></div>';
+  return html;
+ },"");
+ host.querySelectorAll("[data-ply]").forEach(btn=>btn.addEventListener("click",()=>goToPly(Number(btn.dataset.ply))));
 }
-function loadSide(side){
- const lesson=lessons[new URLSearchParams(location.search).get("opening")]||lessons["kings-pawn"];
- let fen;
- try{fen=fenFor(lesson[side]);}catch(error){document.getElementById("opening-best-move").textContent="Opening line unavailable";return;}
- document.getElementById("opening-white").classList.toggle("active",side==="white");
- document.getElementById("opening-black").classList.toggle("active",side==="black");
- document.getElementById("opening-turn-label").textContent=(side==="white"?"White":"Black")+" to move";
- document.getElementById("opening-best-move").textContent="Stockfish is analysing…";
- document.getElementById("opening-move-help").textContent="One best move for "+(side==="white"?"White":"Black")+" in the "+lesson.title+".";
- const input=document.getElementById("fen-pgn-input"),button=document.getElementById("btn-load-fen-pgn");
- if(input&&button){input.value=fen;button.click();}
+function goToPly(ply){
+ const first=$("btn-first"),next=$("btn-next");
+ first.click();
+ for(let i=0;i<=ply;i++)next.click();
+}
+function updateMoveProgress(){
+ const activeMove=document.querySelector("#move-history-scroll .bg-emerald-500\\/20");
+ let ply=-1;
+ if(activeMove){
+  const text=activeMove.textContent.trim();
+  const matches=active.moves.map((m,i)=>({m,i})).filter(x=>x.m===text);
+  if(matches.length)ply=matches[matches.length-1].i;
+ }
+ const squares=[...document.querySelectorAll("#chessboard-grid .sq-last-move")].map(el=>el.dataset.square);
+ const svg=$("arrows-svg");
+ if(squares.length===2){
+  const from=squares[0],to=squares[1];
+  const coord=sq=>{const file=sq.charCodeAt(0)-97,rank=Number(sq[1])-1;return{x:file*100+50,y:(7-rank)*100+50};};
+  const a=coord(from),b=coord(to);
+  svg.innerHTML='<defs><marker id="opening-arrow-head" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#167A55"/></marker></defs><line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#167A55" stroke-width="11" stroke-linecap="round" marker-end="url(#opening-arrow-head)" opacity=".9"/>';
+ }else svg.innerHTML="";
+ $("opening-current-move").textContent=ply<0?"Starting position":(Math.floor(ply/2)+1)+(ply%2===0?". ":"… ")+active.moves[ply];
+ $("opening-progress").textContent=Math.max(0,ply+1)+" / 10 moves shown";
+ document.querySelectorAll(".opening-move-chip").forEach(btn=>btn.classList.toggle("active",Number(btn.dataset.ply)===ply));
 }
 document.addEventListener("DOMContentLoaded",()=>{
  const key=new URLSearchParams(location.search).get("opening")||"kings-pawn";
- const lesson=lessons[key]||lessons["kings-pawn"];
- document.getElementById("opening-lesson-title").textContent=lesson.title;
- document.getElementById("opening-lesson-description").textContent=lesson.description;
- document.getElementById("opening-white").addEventListener("click",()=>loadSide("white"));
- document.getElementById("opening-black").addEventListener("click",()=>loadSide("black"));
- const list=document.getElementById("top3-moves-list");
- if(list){observer=new MutationObserver(showBestMove);observer.observe(list,{childList:true,subtree:true,characterData:true});}
- loadSide("white");
+ active=lessons.find(x=>x.slug===key)||lessons[0];
+ $("opening-lesson-title").textContent=active.title;
+ $("opening-lesson-description").textContent=active.desc;
+ $("opening-best-move").textContent="Opening line · 5 moves per side";
+ $("opening-turn-label").textContent="Fixed study line";
+ $("opening-move-help").textContent="These moves are selected for this opening lesson. Stockfish is not used here.";
+ renderMoveList();
+ const pgn='[Event "'+active.title+'"]\n[Site "StockfishVision"]\n[Result "*"]\n\n'+active.moves.map((m,i)=>i%2===0?(Math.floor(i/2)+1)+'. '+m:m).join(" ")+' *';
+ $("fen-pgn-input").value=pgn;
+ $("btn-load-fen-pgn").click();
+ const grid=$("chessboard-grid");
+ new MutationObserver(updateMoveProgress).observe(grid,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+ ["btn-first","btn-prev","btn-next","btn-last"].forEach(id=>$(id).addEventListener("click",()=>requestAnimationFrame(updateMoveProgress)));
+ updateMoveProgress();
 });
 })();
