@@ -250,3 +250,10 @@ body[data-page="play"].play-engine-turn #top3-analysis-panel,
 body[data-page="play"].play-engine-turn #btn-toggle-arrows { display:none !important; }
 body[data-page="play"].play-engine-turn #arrows-svg { display:none !important; }
 body[data-page="play"]:not(.play-engine-turn) #top3-analysis-panel { display:block !important; }
+
+/* Lighthouse accessibility: strengthen small secondary text on light surfaces. */
+#game-fen-badge { color: #5f5144 !important; }
+#top3-moves-list .text-amber-300,
+#top3-moves-list .text-amber-400 { color: #704600 !important; }
+#top3-moves-list .text-sky-300,
+#top3-moves-list .text-sky-400 { color: #075985 !important; }
