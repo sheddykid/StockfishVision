@@ -72,7 +72,11 @@
 
     /* Animated Eval Bar Fill */
     #eval-white-bar {
-      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      height: 100% !important;
+      transform: scaleY(0.5);
+      transform-origin: bottom center;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
 
     /* SVG Arrow Transitions */
