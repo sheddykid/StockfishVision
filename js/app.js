@@ -734,10 +734,12 @@
       const topLabel = document.getElementById('eval-label-top');
       const bottomLabel = document.getElementById('eval-label-bottom');
 
+      whiteBar.style.height = '100%';
+      whiteBar.style.top = state.flipped ? '0' : 'auto';
+      whiteBar.style.bottom = state.flipped ? 'auto' : '0';
+      whiteBar.style.transformOrigin = state.flipped ? 'top center' : 'bottom center';
+      whiteBar.style.transform = `scaleY(${whitePct / 100})`;
       if (!state.flipped) {
-        whiteBar.style.top = 'auto';
-        whiteBar.style.bottom = '0';
-        whiteBar.style.height = `${whitePct}%`;
         if (whiteCp >= 0) {
           bottomLabel.textContent = evalText;
           topLabel.textContent = '';
@@ -746,9 +748,6 @@
           bottomLabel.textContent = '';
         }
       } else {
-        whiteBar.style.bottom = 'auto';
-        whiteBar.style.top = '0';
-        whiteBar.style.height = `${whitePct}%`;
         if (whiteCp >= 0) {
           topLabel.textContent = evalText;
           bottomLabel.textContent = '';
