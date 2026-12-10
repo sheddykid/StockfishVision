@@ -1,25 +1,5 @@
 
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            studio: {
-              bg: '#0f1115',
-              panel: '#181b22',
-              card: '#1f242e',
-              hover: '#262c38',
-              border: '#2b3240',
-            }
-          }
-        }
-      }
-    };
-    const practiceStartFen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const practiceStartFen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const practiceItems={
       openings:[
         {title:"King’s Pawn Opening",detail:"Begin with 1.e4 and learn the main central ideas for both sides.",slug:"kings-pawn",kind:'opening'},
