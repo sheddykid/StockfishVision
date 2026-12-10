@@ -6,7 +6,10 @@
   <meta name="description" content="Review a chess game move by move with StockfishVision. Paste a PGN to inspect evaluations and move quality.">
   <title>StockfishVision — Game Review</title>
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com" defer></script>
+  <script>window.tailwind=window.tailwind||{};window.tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif'],mono:['JetBrains Mono','monospace']},colors:{studio:{bg:'#0f1115',panel:'#181b22',card:'#1f242e',hover:'#262c38',border:'#2b3240'}}}}};</script>
+<link rel="preconnect" href="https://cdn.tailwindcss.com">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<script src="https://cdn.tailwindcss.com" defer></script>
   <!-- Chess.js for full legal move validation, SAN conversion, FEN & PGN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" defer></script>
   <link rel="stylesheet" href="styles/main.css" />
