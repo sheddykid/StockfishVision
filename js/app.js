@@ -252,28 +252,36 @@
     }
 
     async function initStockfishEngine() {
+      let worker = null, workerUrl = null, fetchTimer = null, initTimer = null, fallbackStarted = false;
+      const releaseWorker = () => {
+        if (worker) { try { worker.terminate(); } catch (e) {} worker = null; }
+        if (workerUrl) { URL.revokeObjectURL(workerUrl); workerUrl = null; }
+      };
+      const fallback = () => {
+        if (fallbackStarted) return;
+        fallbackStarted = true;
+        clearTimeout(initTimer);
+        releaseWorker();
+        enableCloudFallback();
+      };
       try {
-        const stockfishUrl = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
-        const response = await fetch(stockfishUrl);
-        if (!response.ok) throw new Error('CDN fetch failed');
+        const controller = new AbortController();
+        fetchTimer = setTimeout(() => controller.abort(), 15000);
+        const response = await fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js', { signal: controller.signal });
+        if (!response.ok) throw new Error('Stockfish CDN fetch failed');
         const scriptText = await response.text();
-        const blob = new Blob([scriptText], { type: 'application/javascript' });
-        const workerUrl = URL.createObjectURL(blob);
-        const worker = new Worker(workerUrl);
-
+        clearTimeout(fetchTimer); fetchTimer = null;
+        if (!scriptText || scriptText.length < 1000) throw new Error('Incomplete Stockfish engine response');
+        workerUrl = URL.createObjectURL(new Blob([scriptText], { type: 'application/javascript' }));
+        worker = new Worker(workerUrl);
         let uciReady = false;
-        const initTimeout = setTimeout(() => {
-          if (!uciReady) {
-            worker.terminate();
-            enableCloudFallback();
-          }
-        }, 4500);
-
+        initTimer = setTimeout(() => { if (!uciReady) fallback(); }, 12000);
         worker.onmessage = (event) => {
           const line = typeof event.data === 'string' ? event.data : '';
           if (line === 'uciok') {
             uciReady = true;
-            clearTimeout(initTimeout);
+            clearTimeout(initTimer);
+            if (workerUrl) { URL.revokeObjectURL(workerUrl); workerUrl = null; }
             worker.postMessage('setoption name MultiPV value ' + (document.body.dataset.page === 'opening-detail' ? 1 : 3));
             worker.postMessage('isready');
           } else if (line === 'readyok') {
@@ -294,31 +302,21 @@
                 state.reviewPending.score = normalizeScoreToWhite(state.reviewPending.fen, cp, mate);
                 state.reviewPending.move = tokens[pvIndex] || '';
               }
-            } else {
-              handleUciInfoLine(line);
-            }
+            } else handleUciInfoLine(line);
           } else if (line.startsWith('bestmove ') && state.reviewPending) {
             const pending = state.reviewPending;
             state.reviewPending = null;
-            pending.resolve({
-              eval: pending.score ? pending.score.whiteCp / 100 : null,
-              mate: pending.score ? pending.score.whiteMate : null,
-              move: pending.move
-            });
+            pending.resolve({ eval: pending.score ? pending.score.whiteCp / 100 : null, mate: pending.score ? pending.score.whiteMate : null, move: pending.move });
           }
         };
-
-        worker.onerror = () => {
-          clearTimeout(initTimeout);
-          enableCloudFallback();
-        };
-
+        worker.onerror = fallback;
+        worker.onmessageerror = fallback;
         worker.postMessage('uci');
       } catch (err) {
-        enableCloudFallback();
+        clearTimeout(fetchTimer);
+        fallback();
       }
     }
-
     function enableCloudFallback() {
       state.worker = null;
       updateEngineStatus('cloud', `Stockfish Cloud • Depth ${state.targetDepth}`);
