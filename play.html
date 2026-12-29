@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Play chess against StockfishVision and practise your chess skills with an interactive chessboard and engine analysis.">
   <title>StockfishVision — Play Stockfish</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <!-- Tailwind CSS -->
   <script>window.tailwind=window.tailwind||{};window.tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif'],mono:['JetBrains Mono','monospace']},colors:{studio:{bg:'#0f1115',panel:'#181b22',card:'#1f242e',hover:'#262c38',border:'#2b3240'}}}}};</script>
 <link rel="preconnect" href="https://cdn.tailwindcss.com">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<script src="https://cdn.tailwindcss.com" defer></script>
+<script src="https://cdn.tailwindcss.com"></script>
   <!-- Chess.js for full legal move validation, SAN conversion, FEN & PGN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" defer></script>
   <link rel="stylesheet" href="styles/main.css" />
@@ -28,6 +29,7 @@
   <!-- Ivory & Espresso visual theme -->
   
 
+  <script src="js/theme-toggle.js" defer></script>
 </head>
 <body data-page="play" class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30">
 
@@ -66,7 +68,7 @@
         <!-- Engine Status Pill -->
         <div id="engine-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-studio-card border border-studio-border text-xs font-mono">
           <span id="engine-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <span id="engine-status-text" class="text-slate-300">Initializing Stockfish...</span>
+          <span id="engine-status-text" class="text-slate-300">Loading chess engine…</span>
         </div>
       </div>
     </div>
