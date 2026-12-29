@@ -289,3 +289,13 @@ html[data-theme="dark"] .sv-theme-toggle{background:#242a34;color:#f1eee9;border
 html[data-theme="dark"] .sidebar-library-toggle:hover,html[data-theme="dark"] .sidebar-library-toggle[aria-expanded="true"],html[data-theme="dark"] .sidebar-library-links a:hover,html[data-theme="dark"] .sidebar-library-links a.active{background:#343b46;color:#f1eee9}
 html[data-theme="dark"] .app-sidebar{background:#1c2028;border-color:#383d47}
 html[data-theme="dark"] .menu-trigger span{background:#f1eee9}
+
+html[data-theme="dark"] .cm-intro h2,html[data-theme="dark"] .opening-lesson-card h2,html[data-theme="dark"] .endgame-lesson-card h2{color:#f1eee9!important}
+html[data-theme="dark"] .cm-kicker,html[data-theme="dark"] .cm-level,html[data-theme="dark"] .opening-eyebrow,html[data-theme="dark"] .endgame-eyebrow{color:#d6a977!important}
+html[data-theme="dark"] .cm-note{background:#292f39!important;border-color:#454c58!important;color:#e7d7c6!important}
+html[data-theme="dark"] .opening-back-link,html[data-theme="dark"] .endgame-back-link{color:#e5c39d!important}
+html[data-theme="dark"] .opening-side-controls button,html[data-theme="dark"] .opening-move-chip{background:#292f39!important;color:#e7d7c6!important;border-color:#454c58!important}
+html[data-theme="dark"] .opening-side-controls button.active,html[data-theme="dark"] .opening-move-chip.active{background:#78512f!important;color:#fff!important}
+html[data-theme="dark"] .sv-page-tab,html[data-theme="dark"] .sv-library-tab{background:#20252e!important;color:#e7d7c6!important;border-color:#454c58!important}
+html[data-theme="dark"] .sv-page-tab.active,html[data-theme="dark"] .sv-library-tab.active{background:#78512f!important;color:#fff!important}
+html[data-theme="dark"] #pattern-sparring-panel .text-slate-600,html[data-theme="dark"] #pattern-result{color:#d1c8bd!important}
