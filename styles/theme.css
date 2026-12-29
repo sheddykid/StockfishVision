@@ -257,3 +257,35 @@ body[data-page="play"]:not(.play-engine-turn) #top3-analysis-panel { display:blo
 #top3-moves-list .text-amber-400 { color: #704600 !important; }
 #top3-moves-list .text-sky-300,
 #top3-moves-list .text-sky-400 { color: #075985 !important; }
+
+/* Persistent light/dark appearance control. */
+.sv-theme-toggle{position:fixed;right:16px;bottom:16px;z-index:70;border:1px solid #d8c5ae;border-radius:999px;padding:9px 13px;background:#fffdf9;color:#603813;box-shadow:0 5px 18px rgba(40,28,16,.18);font:700 11px Inter,system-ui,sans-serif;cursor:pointer}
+.sv-theme-toggle:focus-visible{outline:3px solid #b87333;outline-offset:3px}
+.candidate-turn-dot{display:inline-block;width:10px;height:10px;flex:0 0 10px;border-radius:50%;border:1px solid #6b6258;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.candidate-turn-white{background:#fff}
+.candidate-turn-black{background:#171717;border-color:#171717}
+html[data-theme="dark"]{color-scheme:dark;--ivory:#111318;--paper:#1c2028;--espresso:#e5c39d;--copper:#d59a61;--ink:#f1eee9;--muted:#b2aaa0;--line:#383d47;--soft:#252a33}
+html[data-theme="dark"] body{background:#111318!important;color:#f1eee9!important}
+html[data-theme="dark"] header{background:rgba(25,29,36,.96)!important;border-color:#383d47!important}
+html[data-theme="dark"] [class*="bg-white"],html[data-theme="dark"] [class*="bg-studio-bg"],html[data-theme="dark"] [class*="bg-studio-panel"],html[data-theme="dark"] [class*="bg-studio-card"]{background-color:#1c2028!important}
+html[data-theme="dark"] [class*="bg-studio-hover"]{background-color:#292f39!important}
+html[data-theme="dark"] [class*="border-studio-border"],html[data-theme="dark"] [class*="border-gray-"],html[data-theme="dark"] [class*="border-slate-"]{border-color:#383d47!important}
+html[data-theme="dark"] [class~="text-white"],html[data-theme="dark"] [class*="text-slate-100"],html[data-theme="dark"] [class*="text-slate-200"],html[data-theme="dark"] [class*="text-slate-300"],html[data-theme="dark"] [class*="text-studio-text"]{color:#f1eee9!important}
+html[data-theme="dark"] [class*="text-slate-400"],html[data-theme="dark"] [class*="text-slate-500"],html[data-theme="dark"] [class*="text-slate-600"]{color:#b2aaa0!important}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background-color:#20252e!important;color:#f1eee9!important;border-color:#454c58!important}
+html[data-theme="dark"] .sv-game-card,html[data-theme="dark"] .cm-pattern-card,html[data-theme="dark"] .opening-lesson-card,html[data-theme="dark"] .endgame-lesson-card,html[data-theme="dark"] .opening-move-row{background:#1c2028!important;border-color:#383d47!important}
+html[data-theme="dark"] .sv-game-card h3,html[data-theme="dark"] .cm-pattern-card h3,html[data-theme="dark"] .opening-lesson-card h2,html[data-theme="dark"] .endgame-lesson-card h2{color:#f1eee9!important}
+html[data-theme="dark"] .sv-game-card p,html[data-theme="dark"] .cm-intro p,html[data-theme="dark"] .opening-move-note{color:#b2aaa0!important}
+html[data-theme="dark"] .cm-note,html[data-theme="dark"] .opening-suggestion,html[data-theme="dark"] .opening-replay-status{background:#292f39!important;color:#e7d7c6!important;border-color:#454c58!important}
+html[data-theme="dark"] .sq-light{background-color:#59616c!important}
+html[data-theme="dark"] .sq-dark{background-color:#303741!important}
+html[data-theme="dark"] .sq-light.sq-last-move{background-color:#8c8055!important}
+html[data-theme="dark"] .sq-dark.sq-last-move{background-color:#76683f!important}
+html[data-theme="dark"] .legal-dot{background-color:rgba(255,255,255,.24)!important}
+html[data-theme="dark"] .legal-capture-ring{border-color:rgba(255,255,255,.45)!important}
+html[data-theme="dark"] #eval-bar-container{background:#454c58!important;border-color:#454c58!important}
+html[data-theme="dark"] #eval-white-bar{background:#f1eee9!important}
+html[data-theme="dark"] .sv-theme-toggle{background:#242a34;color:#f1eee9;border-color:#555e6b;box-shadow:0 5px 18px rgba(0,0,0,.45)}
+html[data-theme="dark"] .sidebar-library-toggle:hover,html[data-theme="dark"] .sidebar-library-toggle[aria-expanded="true"],html[data-theme="dark"] .sidebar-library-links a:hover,html[data-theme="dark"] .sidebar-library-links a.active{background:#343b46;color:#f1eee9}
+html[data-theme="dark"] .app-sidebar{background:#1c2028;border-color:#383d47}
+html[data-theme="dark"] .menu-trigger span{background:#f1eee9}
