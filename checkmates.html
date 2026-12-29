@@ -4,10 +4,11 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Study famous chess games and checkmate patterns with interactive replays on StockfishVision.">
 <title>StockfishVision — Checkmate Patterns</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <script>window.tailwind=window.tailwind||{};window.tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif'],mono:['JetBrains Mono','monospace']},colors:{studio:{bg:'#0f1115',panel:'#181b22',card:'#1f242e',hover:'#262c38',border:'#2b3240'}}}}};</script>
 <link rel="preconnect" href="https://cdn.tailwindcss.com">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<script src="https://cdn.tailwindcss.com" defer></script>
+<script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="styles/main.css"><link rel="stylesheet" href="styles/theme.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,6 +16,7 @@
 .cm-main{max-width:1180px;margin:0 auto;padding:32px 18px 60px;width:100%}.cm-intro{margin-bottom:24px}.cm-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:800;color:#9a6b42}.cm-intro h2{font-size:clamp(27px,5vw,38px);font-weight:800;color:#38291f;margin:5px 0}.cm-intro p{color:#77695e;font-size:14px;max-width:720px;line-height:1.65}.cm-note{background:#f4ecdf;border:1px solid #e6d8c5;color:#6c5744;border-radius:13px;padding:12px 14px;font-size:12px;margin:18px 0 22px}.cm-pattern-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}.cm-pattern-card{background:#fffdf9;border:1px solid #e8ded0;border-radius:18px;padding:18px;box-shadow:0 5px 20px #4c34200a}.cm-pattern-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.cm-level{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:#8a5c36;font-weight:800}.cm-pattern-card h3{font-size:19px;color:#3a2b20;font-weight:800;margin-top:5px}.cm-also{font-size:11px;color:#9a8979;margin-top:1px}.cm-count{font-size:10px;color:#80694f;background:#f5eee4;border-radius:20px;padding:5px 8px;white-space:nowrap}.cm-description{font-size:12px;color:#716357;line-height:1.6;margin:13px 0}.cm-examples{border-top:1px solid #eee5d9;padding-top:10px}.cm-examples summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;color:#725235;font-size:12px;font-weight:700}.cm-examples summary::-webkit-details-marker{display:none}.cm-examples[open] summary span{transform:rotate(45deg)}.cm-game-link{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #f0e8de;text-decoration:none;color:#45352a}.cm-game-link strong{display:block;font-size:12px}.cm-game-link small{display:block;color:#948576;font-size:10px;margin-top:4px}.cm-open{font-size:10px;color:#9b6336;white-space:nowrap;font-weight:700}.cm-empty{font-size:11px;color:#928477;line-height:1.6;padding:12px 0 2px}
 </style>
 <script src="js/checkmates-library.js" defer></script>
+  <script src="js/theme-toggle.js" defer></script>
 </head>
 <body data-page="checkmates" class="min-h-screen flex flex-col">
 <header class="border-b border-studio-border bg-studio-panel/90 backdrop-blur-md sticky top-0 z-30"><div class="sv-header-inner max-w-[1440px] mx-auto px-4 py-3 grid grid-cols-[44px_1fr_auto] items-center gap-3 relative">
