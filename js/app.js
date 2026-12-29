@@ -813,6 +813,7 @@
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${style.badgeBg}">
                   ${style.label}
                 </span>
+                <span class="candidate-turn-dot ${state.game.turn() === 'w' ? 'candidate-turn-white' : 'candidate-turn-black'}" aria-label="${state.game.turn() === 'w' ? 'White to move' : 'Black to move'}"></span>
                 <span class="text-sm sm:text-base font-mono font-extrabold text-white group-hover:text-emerald-300 transition">
                   ${line.firstMove.san}
                 </span>
@@ -1118,7 +1119,13 @@
             e.preventDefault();
             return;
           }
-          selectSquare(sq);
+          // Keep the source square in the DOM during native drag. Re-rendering
+          // here makes the browser capture the entire square as the drag image.
+          const draggedPiece = sqEl.querySelector('[data-sq]');
+          if (draggedPiece && e.dataTransfer.setDragImage) {
+            const rect = draggedPiece.getBoundingClientRect();
+            e.dataTransfer.setDragImage(draggedPiece, rect.width / 2, rect.height / 2);
+          }
           e.dataTransfer.setData('text/plain', sq);
           e.dataTransfer.effectAllowed = 'move';
         });
@@ -1835,15 +1842,35 @@
       );
     }
 
+    function resetPositionImageImport() {
+      pendingImageFile = null;
+      pendingImagePlacement = null;
+      pendingImageConfidence = null;
+      pendingImageOrientation = 'unknown';
+      const fileInput = document.getElementById('chess-image-file');
+      const cameraInput = document.getElementById('chess-image-camera');
+      if (fileInput) fileInput.value = '';
+      if (cameraInput) cameraInput.value = '';
+      if (imagePreviewUrl) { URL.revokeObjectURL(imagePreviewUrl); imagePreviewUrl = null; }
+      const preview = document.getElementById('chess-image-preview');
+      if (preview) preview.removeAttribute('src');
+      document.getElementById('chess-image-preview-wrap').classList.add('hidden');
+      document.getElementById('image-scan-confidence').classList.add('hidden');
+      document.getElementById('btn-scan-chess-image').disabled = true;
+      document.getElementById('btn-confirm-image-position').disabled = true;
+      document.getElementById('image-scan-status').textContent = 'Choose a chess screenshot or take a photo.';
+    }
+
     function openPositionImageModal() {
+      resetPositionImageImport();
       const modal = document.getElementById('position-image-modal');
       modal.classList.remove('hidden');
-      document.getElementById('image-scan-status').textContent = 'Choose a chess screenshot or take a photo.';
       document.getElementById('image-side-to-move').value = 'w';
     }
 
     function closePositionImageModal() {
       document.getElementById('position-image-modal').classList.add('hidden');
+      resetPositionImageImport();
     }
 
     function selectPositionImage(file) {
@@ -2277,8 +2304,8 @@
       document.getElementById('btn-close-image-import').addEventListener('click', closePositionImageModal);
       document.getElementById('btn-choose-chess-image').addEventListener('click', () => document.getElementById('chess-image-file').click());
       document.getElementById('btn-camera-chess-image').addEventListener('click', () => document.getElementById('chess-image-camera').click());
-      document.getElementById('chess-image-file').addEventListener('change', (e) => selectPositionImage(e.target.files && e.target.files[0]));
-      document.getElementById('chess-image-camera').addEventListener('change', (e) => selectPositionImage(e.target.files && e.target.files[0]));
+      document.getElementById('chess-image-file').addEventListener('change', (e) => { const file = e.target.files && e.target.files[0]; selectPositionImage(file); e.target.value = ''; });
+      document.getElementById('chess-image-camera').addEventListener('change', (e) => { const file = e.target.files && e.target.files[0]; selectPositionImage(file); e.target.value = ''; });
       document.getElementById('btn-scan-chess-image').addEventListener('click', scanPositionImage);
       document.getElementById('btn-confirm-image-position').addEventListener('click', confirmImportedImagePosition);
       document.getElementById('position-image-modal').addEventListener('click', (e) => {
