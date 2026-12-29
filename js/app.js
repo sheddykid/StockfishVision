@@ -552,6 +552,8 @@
       if(pieceType==='b' && board.flat().filter(p=>p?.type==='b'&&p.color!==matedColor).length>=2) add('Boden’s-mate candidate','A bishop gives mate while the attacker has a second bishop; verify the crossing-diagonal pattern.');
       if(kingSquare && [-1,1].every(dc=>inside(kingSquare.r,kingSquare.c+dc)&&board[kingSquare.r][kingSquare.c+dc]?.color===matedColor)) add('Epaulette-mate candidate','The king is flanked horizontally by its own pieces.');
       if(pieceType==='q' && ownAround>=2) add('Dovetail / Swallow’s-tail candidate','The queen mates close to the king while its own pieces restrict escape squares.');
+      const attackerHeavyPieces = board.flat().filter(p=>p && p.color!==matedColor && (p.type==='r'||p.type==='q')).length;
+      if(isRookOrQueen && edge && attackerHeavyPieces>=2) add('Ladder-mate candidate','Two major pieces confine the king along the edge; verify the step-by-step ladder pattern.');
       if(edge && attackers.some(p=>p.type==='r'||p.type==='q')) add('Corridor / edge mate','A major piece mates a king confined to the edge of the board.');
       if(pieceType==='q' && (kingName==='f7'||kingName==='f2') && board.some(row=>row.some(p=>p?.type==='b'&&p.color!==matedColor))) add('Scholar’s-mate pattern candidate','Queen and bishop converge on the f-file king-side mating zone.');
       if(moveCount===4 && /Qh4#|Qh5#|Qh4\+/.test(lastSan)) add('Fool’s-mate family candidate','The game ended in the characteristic early queen diagonal attack.');
