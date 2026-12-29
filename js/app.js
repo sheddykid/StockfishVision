@@ -1121,10 +1121,17 @@
           }
           // Keep the source square in the DOM during native drag. Re-rendering
           // here makes the browser capture the entire square as the drag image.
-          const draggedPiece = sqEl.querySelector('[data-sq]');
-          if (draggedPiece && e.dataTransfer.setDragImage) {
-            const rect = draggedPiece.getBoundingClientRect();
-            e.dataTransfer.setDragImage(draggedPiece, rect.width / 2, rect.height / 2);
+          const pieceSvg = sqEl.querySelector('.chess-piece');
+          if (pieceSvg && e.dataTransfer.setDragImage) {
+            const ghost = document.createElement('div');
+            ghost.style.cssText = 'position:fixed;left:-1000px;top:-1000px;width:52px;height:52px;pointer-events:none;';
+            const ghostPiece = pieceSvg.cloneNode(true);
+            ghostPiece.style.width = '52px';
+            ghostPiece.style.height = '52px';
+            ghost.appendChild(ghostPiece);
+            document.body.appendChild(ghost);
+            e.dataTransfer.setDragImage(ghost, 26, 26);
+            setTimeout(() => ghost.remove(), 0);
           }
           e.dataTransfer.setData('text/plain', sq);
           e.dataTransfer.effectAllowed = 'move';
