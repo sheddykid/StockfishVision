@@ -7,7 +7,7 @@ const lessons={
 "rook-pawn-vs-rook":{title:"Rook and Pawn vs Rook",description:"Explore rook activity, checking distance and defensive techniques in a rook endgame.",fen:"8/8/8/4k3/4P3/4K3/4R3/4r3 w - - 0 1"},
 "knight-pawn-vs-king":{title:"Knight and Pawn vs King",description:"Practise using the king and knight to support a passed pawn toward promotion.",fen:"8/8/8/4k3/4P3/4K3/2N5/8 w - - 0 1"},
 "rook-knight-vs-king":{title:"Rook and Knight vs King",description:"Coordinate the rook, knight and king to restrict the lone king and create mating threats.",fen:"8/8/8/3k4/8/8/2N5/4K2R w - - 0 1"},
-"bishop-knight-vs-king":{title:"Bishop and Knight vs King",description:"Coordinate the bishop, knight and king to drive the defender toward the correct corner.",fen:"8/8/8/4k3/8/8/2N5/2B1K3 w - - 0 1"}
+"bishop-knight-vs-king":{title:"Bishop and Knight vs King",description:"Coordinate the bishop, knight and king to drive the defender toward the correct corner.",fen:"8/8/8/4k3/8/8/2N5/2B1K3 w - - 0 1"},
 
 "opposite-bishops":{title:"Opposite-Coloured Bishops",description:"Study the drawing tendencies of opposite-coloured bishops and how both sides use their kings and pawns.",fen:"2b1k3/pp3ppp/8/3pP3/3P4/8/PP3PPP/2B1K3 w - - 0 1"},
 "rook-two-pawns-vs-rook":{title:"Rook and Two Pawns vs Rook",description:"Practise rook activity, king support and creating a passed pawn in a rook ending.",fen:"r3k3/8/8/8/3P4/4P3/8/4K2R w - - 0 1"},
