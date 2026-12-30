@@ -8,6 +8,14 @@ const lessons={
 "knight-pawn-vs-king":{title:"Knight and Pawn vs King",description:"Practise using the king and knight to support a passed pawn toward promotion.",fen:"8/8/8/4k3/4P3/4K3/2N5/8 w - - 0 1"},
 "rook-knight-vs-king":{title:"Rook and Knight vs King",description:"Coordinate the rook, knight and king to restrict the lone king and create mating threats.",fen:"8/8/8/3k4/8/8/2N5/4K2R w - - 0 1"},
 "bishop-knight-vs-king":{title:"Bishop and Knight vs King",description:"Coordinate the bishop, knight and king to drive the defender toward the correct corner.",fen:"8/8/8/4k3/8/8/2N5/2B1K3 w - - 0 1"}
+
+"opposite-bishops":{title:"Opposite-Coloured Bishops",description:"Study the drawing tendencies of opposite-coloured bishops and how both sides use their kings and pawns.",fen:"2b1k3/pp3ppp/8/3pP3/3P4/8/PP3PPP/2B1K3 w - - 0 1"},
+"rook-two-pawns-vs-rook":{title:"Rook and Two Pawns vs Rook",description:"Practise rook activity, king support and creating a passed pawn in a rook ending.",fen:"r3k3/8/8/8/3P4/4P3/8/4K2R w - - 0 1"},
+"queen-vs-rook":{title:"Queen vs Rook",description:"Study how the queen uses checks and threats against a rook while avoiding perpetual-check resources.",fen:"4k2r/8/8/8/8/8/8/3QK3 w - - 0 1"},
+"rook-vs-bishop":{title:"Rook vs Bishop",description:"Explore the practical imbalance between a rook and bishop, including king activity and piece coordination.",fen:"2b1k3/8/8/8/8/8/8/4K2R w - - 0 1"},
+"two-rooks-vs-rook":{title:"Two Rooks vs Rook",description:"Coordinate the two rooks to restrict the defending king and create decisive threats.",fen:"r3k3/8/8/8/8/8/8/R3KR2 w - - 0 1"},
+"queen-pawn-vs-queen":{title:"Queen and Pawn vs Queen",description:"Study checking resources, king safety and the promotion threat in a queen ending.",fen:"4k3/8/8/4q3/4P3/8/8/3QK3 w - - 0 1"},
+"knight-pawns-vs-knight":{title:"Knight and Pawns vs Knight",description:"Practise king activity, blockade squares and converting a pawn advantage in a minor-piece ending.",fen:"4k3/pp3ppp/8/3pP3/3P4/8/PP3PPP/2N1K1n1 w - - 0 1"}
 };
 document.addEventListener("DOMContentLoaded",()=>{
  const lesson=lessons[new URLSearchParams(location.search).get("endgame")]||lessons["rook-vs-king"];
