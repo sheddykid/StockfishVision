@@ -310,3 +310,85 @@ html[data-theme="dark"] .sidebar-theme-control{border-color:#383d47}
 html[data-theme="dark"] .sidebar-theme-label{color:#b2aaa0}
 html[data-theme="dark"] .sidebar-theme-toggle{background:#292f39;color:#f1eee9;border-color:#555e6b}
 html[data-theme="dark"] .sidebar-theme-toggle:hover{background:#343b46}
+
+
+/* Mobile header: keep the brand clear and remove engine controls that collide at narrow widths. */
+@media (max-width: 640px) {
+  .sv-header-inner {
+    min-height: 64px !important;
+    height: 64px;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .sv-header-inner > #sidebar-open {
+    position: absolute !important;
+    left: 12px !important;
+    top: 11px !important;
+    z-index: 4 !important;
+  }
+  .sv-header-inner > .sv-brand {
+    position: static !important;
+    transform: none !important;
+    max-width: calc(100% - 64px) !important;
+    margin-left: 48px;
+    margin-right: 0;
+    justify-content: center;
+    gap: 8px !important;
+  }
+  .sv-header-inner > .sv-brand > div:first-child {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+  }
+  .sv-header-inner > .sv-brand h1 {
+    font-size: 16px !important;
+    line-height: 1.15 !important;
+  }
+  .sv-header-inner > .sv-brand .rounded-full { display: none !important; }
+  .sv-header-inner > div:last-child,
+  #engine-status-pill,
+  #preset-select { display: none !important; }
+}
+
+/* The drawer must always follow the selected page theme, including its descendants. */
+html[data-theme="dark"] body .app-sidebar {
+  background-color: #1c2028 !important;
+  color: #f1eee9 !important;
+  border-right-color: #383d47 !important;
+}
+html[data-theme="dark"] body .app-sidebar .sidebar-head,
+html[data-theme="dark"] body .app-sidebar .sidebar-head strong,
+html[data-theme="dark"] body .app-sidebar .sidebar-links a,
+html[data-theme="dark"] body .app-sidebar .sidebar-library-toggle,
+html[data-theme="dark"] body .app-sidebar .sidebar-library-links a {
+  color: #d8d1c8 !important;
+}
+html[data-theme="dark"] body .app-sidebar .sidebar-head {
+  border-bottom-color: #383d47 !important;
+}
+html[data-theme="dark"] body .app-sidebar .sidebar-links a:hover,
+html[data-theme="dark"] body .app-sidebar .sidebar-links a.active,
+html[data-theme="dark"] body .app-sidebar .sidebar-library-toggle:hover,
+html[data-theme="dark"] body .app-sidebar .sidebar-library-toggle[aria-expanded="true"],
+html[data-theme="dark"] body .app-sidebar .sidebar-library-links a:hover,
+html[data-theme="dark"] body .app-sidebar .sidebar-library-links a.active {
+  background: #343b46 !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] body .app-sidebar .sidebar-library-links {
+  border-left-color: #454c58 !important;
+}
+html[data-theme="dark"] body .app-sidebar .sidebar-theme-control {
+  border-top-color: #383d47 !important;
+}
+html[data-theme="dark"] body .app-sidebar .sidebar-theme-label {
+  color: #b2aaa0 !important;
+}
+html[data-theme="dark"] body .app-sidebar .sidebar-theme-toggle {
+  background: #292f39 !important;
+  color: #f1eee9 !important;
+  border-color: #555e6b !important;
+}
